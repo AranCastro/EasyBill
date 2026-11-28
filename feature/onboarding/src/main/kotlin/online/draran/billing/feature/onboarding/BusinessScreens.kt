@@ -113,8 +113,8 @@ fun OnboardingRoute(onDone: () -> Unit, viewModel: BusinessFormViewModel = hiltV
                 }
                 Spacer(Modifier.height(Spacing.lg))
                 Text("Welcome to", style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f))
-                Text("Modern Kallaa Petti", style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                Text("கல்லாப்பெட்டி · Your digital cash box", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+                Text("FreeBills", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text("Simple billing for your business", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
                 Spacer(Modifier.height(Spacing.md))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     listOf("Works offline", "GST & non-GST", "Free").forEach {

@@ -1,18 +1,17 @@
-# Modern Kallaa Petti: Privacy Policy
+# FreeBills: Privacy Policy
 
 Effective from 4 October 2026.
 
-Modern Kallaa Petti ("the app") is a free billing, stock and accounts app for
-Android, written by Dr Aran Castro. This policy explains what the app does with
+FreeBills ("the app") is a free billing, stock and accounts app for
+Android, published by Ghost Group of Industries. This policy explains what the app does with
 your information. In short: your business data stays on your phone, and the app
 has no account, no server, no advertising and no tracking.
 
 ## 1. Who is responsible
 
-Dr Aran Castro
-Email: arancastro17@gmail.com
-Website: https://draran.online
-Phone: +91 74187 42406
+Ghost Group of Industries
+Publisher contact: Lucky Dubey
+Email: lucky.org04@gmail.com
 
 ## 2. What the app stores, and where
 
@@ -79,8 +78,7 @@ The app is meant for business owners and is not directed at children.
 
 ## 9. Your choices and deleting your data
 
-- To delete the data in the app, use the phone's Settings › Apps › Modern
-  Kallaa Petti › Storage › Clear data, or uninstall the app.
+- To delete the data in the app, use the phone's Settings › Apps › FreeBills › Storage › Clear data, or uninstall the app.
 - Backup files you saved yourself (for example on Google Drive) must be deleted
   by you.
 - Customers' details belong to your business. You are responsible for using them
@@ -90,8 +88,8 @@ The app is meant for business owners and is not directed at children.
 
 If the app changes in a way that affects this policy, the policy will be updated
 and the date at the top will change. The current version is always at
-https://github.com/AranCastro/EasyBill/blob/main/docs/privacy-policy.md
+https://github.com/luckyorg04-bit/EasyBill/blob/rebrand/freebills/docs/privacy-policy.md
 
 ## 11. Contact
 
-Questions about this policy: arancastro17@gmail.com
+Questions about this policy: lucky.org04@gmail.com

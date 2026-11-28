@@ -61,7 +61,7 @@ class LauncherIconScreenshotTest {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             MaskedIcon(shape, 60.dp)
                             Spacer(Modifier.height(6.dp))
-                            Text("Kallaa Petti", color = Color.White, fontSize = 12.sp)
+                            Text("FreeBills", color = Color.White, fontSize = 12.sp)
                         }
                     }
                 }

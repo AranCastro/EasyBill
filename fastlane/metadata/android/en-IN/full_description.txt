@@ -1,4 +1,4 @@
-Modern Kallaa Petti is a free billing app for shops, traders, salons, clinics, tutors and other small businesses in India. Everything is stored on your phone. There is no sign-up, no advertisement and no subscription, and it works without the Internet.
+FreeBills is a free billing app for shops, traders, salons, clinics, tutors and other small businesses in India. Everything is stored on your phone. There is no sign-up, no advertisement and no subscription, and it works without the Internet.
 
 <b>Bills</b>
 • GST and non-GST bills, estimates (quotations), purchase bills, sale returns (credit notes) and purchase returns (debit notes)
@@ -33,4 +33,4 @@ Sales and purchase registers, profit and loss, day book, cash book, item-wise sa
 • Optional app lock with your phone's screen lock or fingerprint
 • Your data stays on your phone. The app does not have an account and does not send your bills anywhere.
 
-Free and open source under the MIT licence. Created by Dr Aran Castro (draran.online). Suggestions are welcome at arancastro17@gmail.com.
+Free and open source under the MIT licence. Published by Ghost Group of Industries. Publisher: Lucky Dubey. Support: lucky.org04@gmail.com.

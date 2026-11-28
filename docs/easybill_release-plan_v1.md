@@ -1,4 +1,4 @@
-# Modern Kallaa Petti: Release Plan (v1)
+# FreeBills: Release Plan (v1)
 
 Status on 4 October 2026 (updated for 2.0.0). This plan covers the first production release signed
 with a real release key. It was prepared after a strict audit of the 1.4.0 code
@@ -10,8 +10,8 @@ document lists what the owner must still decide and do.
 
 **Status (4 October 2026):** `main` is the default branch (step 1 done). The release key has
 been created (steps 2 and 3: key file and note delivered to the owner). Certificate SHA-256:
-`42:65:F6:84:1D:D6:FC:BC:AA:6A:B3:0F:4F:4D:7C:1C:3A:12:C3:0A:6D:30:AA:4A:EC:8E:36:7E:F7:33:D0:F8`.
-Steps 4 to 6 done: **2.0.0 was published on 4 October 2026** (https://github.com/AranCastro/EasyBill/releases/tag/v2.0.0). The first test run stopped at signing because the
+`[set this to the SHA-256 fingerprint of your new FreeBills release key]`.
+Steps 4 to 6 done: **2.0.0 was published on 4 October 2026** (https://github.com/luckyorg04-bit/EasyBill/releases/tag/v2.0.0). The first test run stopped at signing because the
 pasted password secret carried a line break and a non-ASCII space; the workflow now trims such
 characters and opens the keystore before the build, so a wrong secret fails within seconds.
 
@@ -23,13 +23,13 @@ On Windows use PowerShell and Git for Windows. The code is already on the `main`
 2. **Create the release key on your own computer** (once). From the repository folder:
    `powershell -ExecutionPolicy Bypass -File tools\make-release-keystore.ps1`
    (needs `keytool`, which comes with Android Studio or any JDK; the script looks for it).
-   It asks for a password, writes the key to `C:\Users\<you>\kallaa-petti-signing\`, prints the
+   It asks for a password, writes the key to `C:\Users\<you>\freebills-signing\`, prints the
    certificate fingerprint and copies the key (as text) to the clipboard.
-3. **Save the key safely.** Copy `kallaa-petti-release.jks` to two different places (for example a
+3. **Save the key safely.** Copy `freebills-release.jks` to two different places (for example a
    pen drive and an encrypted cloud folder) and put the password in a password manager. Without
    this key no update can ever be installed over the installed app.
 4. **Add the GitHub secrets and the variable** (repository › Settings › Secrets and variables › Actions):
-   - Secrets: `RELEASE_KEYSTORE_BASE64` (paste from the clipboard), `RELEASE_KEY_ALIAS` = `kallaapetti`,
+   - Secrets: `RELEASE_KEYSTORE_BASE64` (paste from the clipboard), `RELEASE_KEY_ALIAS` = `freebills`,
      `RELEASE_STORE_PASSWORD` and `RELEASE_KEY_PASSWORD` (both the same password).
    - Variable (the Variables tab): `EXPECTED_CERT_SHA256` = the lower-case fingerprint the script printed.
    Then delete the `.base64` file.
@@ -44,7 +44,7 @@ On Windows use PowerShell and Git for Windows. The code is already on the `main`
    builds, signs, verifies the certificate against `EXPECTED_CERT_SHA256`, creates the tag `v2.0.0`
    and publishes the release with the APK, a checksum file and the mapping file.
 7. **Check the download.** On the release page, download the APK and `.sha256`; in PowerShell
-   `Get-FileHash .\ModernKallaaPetti-v2.0.0.apk -Algorithm SHA256` must match the `.sha256` file.
+   `Get-FileHash .\FreeBills-v2.0.0.apk -Algorithm SHA256` must match the `.sha256` file.
 8. **Move existing test phones once** (section 1 below): back up, uninstall the test APK, install the
    release APK, restore. After this, updates install over the app and keep the data.
 9. **Afterwards:** note the release in your records; keep the key copies and every release's mapping
@@ -76,7 +76,7 @@ The debug build (package name ends with `.debug`) is a separate app and is not a
 |---|---|
 | Algorithm | RSA 4096, valid for 100 years (keytool `-validity 36500`) |
 | File type | PKCS12 `.jks`; the store and key passwords are the same |
-| Alias | `kallaapetti` |
+| Alias | `freebills` |
 | Where it lives | Your own computer, never in the repository. Two copies in two separate safe places (for example a pen drive and an encrypted cloud folder). The password goes in a password manager. |
 | If it is lost | No update can ever be installed over the installed app, on GitHub or on Play. Users would have to uninstall and restore from a backup file. |
 
@@ -94,7 +94,7 @@ Play App Signing), so that users can move between the two without reinstalling.
 2. **Secrets** (Settings › Secrets and variables › Actions › Secrets):
    `RELEASE_KEYSTORE_BASE64` (the `.base64` file the script wrote),
    `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_PASSWORD` (the same value),
-   `RELEASE_KEY_ALIAS` (`kallaapetti`). Delete the `.base64` file afterwards.
+   `RELEASE_KEY_ALIAS` (`freebills`). Delete the `.base64` file afterwards.
 3. **Variable** (same page, Variables): `EXPECTED_CERT_SHA256`, the SHA-256
    fingerprint printed by the script, lower case, no colons. The workflow stops if the
    signed APK carries any other certificate.
@@ -106,12 +106,12 @@ Play App Signing), so that users can move between the two without reinstalling.
 
 | # | Decision | Recommendation |
 |---|---|---|
-| 1 | **Licence.** Done: MIT, `LICENSE`, copyright Dr Aran Castro. | None. |
+| 1 | **Licence.** Done: MIT, `LICENSE`, copyright Ghost Group of Industries / Lucky Dubey. | None. |
 | 2 | **Open-source notices.** Done: the About and credits screen and the README list every component and licence, including Google's own terms for the scanner. | None. |
 | 3 | **Internet permission.** Done: declared in the manifest. The app's own code makes no network calls; Google Play services needs it to download the scanner module on first use. | None. The privacy policy says this plainly. |
-| 4 | **Privacy policy.** Done: `docs/privacy-policy.md`, linked in the app (About and credits) and the README. | For Google Play later, use the page link `https://github.com/AranCastro/EasyBill/blob/main/docs/privacy-policy.md` or publish it on draran.online. |
-| 5 | **Cloud backup of app data (Android Auto Backup).** It copies the live database to the user's Google account. Since 2.0.0 this happens only when the phone can encrypt the copy end to end (a screen lock is set). | Keep. After the first release, test once on a real phone: `adb shell bmgr backupnow online.draran.billing`, uninstall, reinstall, check the data. If it ever restores a damaged database, switch off `allowBackup` and rely on the in-app backup file. |
-| 6 | **Android developer verification.** Google is introducing registration of developers and package names for apps installed outside Play on certified devices. | Check the current rules and register `online.draran.billing` with the release key fingerprint if required. |
+| 4 | **Privacy policy.** Done: `docs/privacy-policy.md`, linked in the app (About and credits) and the README. | For Google Play later, use the page link `https://github.com/luckyorg04-bit/EasyBill/blob/main/docs/privacy-policy.md` or publish it on . |
+| 5 | **Cloud backup of app data (Android Auto Backup).** It copies the live database to the user's Google account. Since 2.0.0 this happens only when the phone can encrypt the copy end to end (a screen lock is set). | Keep. After the first release, test once on a real phone: `adb shell bmgr backupnow com.ghostgroup.freebills`, uninstall, reinstall, check the data. If it ever restores a damaged database, switch off `allowBackup` and rely on the in-app backup file. |
+| 6 | **Android developer verification.** Google is introducing registration of developers and package names for apps installed outside Play on certified devices. | Check the current rules and register `com.ghostgroup.freebills` with the release key fingerprint if required. |
 | 7 | **Google Play.** Needs a developer account, a closed test for new personal accounts, the Data safety form, content rating and the privacy policy link. The upload is an `.aab` (`./gradlew :app:bundleRelease`). | Decide after the GitHub release has been used for a few weeks. Use the same key. |
 
 ## 5. Version numbers
@@ -157,13 +157,13 @@ the end of the step.
    `main`, then `git tag v2.0.0` and `git push origin v2.0.0`.
 7. When the workflow finishes, download the APK and the checksum from the release
    page, and check them on your computer:
-   `sha256sum -c ModernKallaaPetti-v2.0.0.apk.sha256`.
+   `sha256sum -c FreeBills-v2.0.0.apk.sha256`.
 8. Tell existing test users to follow section 1 once.
 9. Keep every release's mapping file and the key backups.
 
 To sign on your own computer instead (same method as the workflow):
 `./gradlew :app:assembleRelease` then
-`bash tools/sign-release.sh ~/kallaa-petti-signing/kallaa-petti-release.jks 2.0.0`.
+`bash tools/sign-release.sh ~/freebills-signing/freebills-release.jks 2.0.0`.
 
 ## 8. Checked and found sound
 

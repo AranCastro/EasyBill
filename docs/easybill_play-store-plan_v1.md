@@ -1,4 +1,4 @@
-# Modern Kallaa Petti: Google Play Release Plan (v1)
+# FreeBills: Google Play Release Plan (v1)
 
 Prepared on 29 October 2026, for version 2.1.0. Updated the same day: the app bundle, the
 store graphics and the store texts are now ready (sections 2 and 4). The app is already published as a signed APK
@@ -41,7 +41,7 @@ most of it the closed test.
 Play accepts only Android App Bundles (`.aab`) for new apps. **Done:** the release workflow
 now also runs `./gradlew :app:bundleRelease`, signs the bundle with `jarsigner` using the same
 keystore secrets, checks its certificate against `EXPECTED_CERT_SHA256` (the run stops on any
-other certificate), and attaches `ModernKallaaPetti-vX.Y.Z.aab` and its `.sha256` to the GitHub
+other certificate), and attaches `FreeBills-vX.Y.Z.aab` and its `.sha256` to the GitHub
 release next to the APK. Download the `.aab` from the release page and upload it to Play
 Console. `tools/sign-release.sh` signs a locally built bundle the same way.
 
@@ -58,13 +58,13 @@ Play App Signing is compulsory for new apps. Play re-signs every download with t
 signing key**. If Play generates a new key, phones that installed the GitHub APK cannot
 update from Play (and the other way round) without uninstalling.
 
-**Recommendation: give Play the existing release key** (alias `kallaapetti`, SHA-256
-`42:65:F6:84:…:F7:33:D0:F8`):
+**Recommendation: give Play the existing release key** (alias `freebills`, SHA-256
+the SHA-256 fingerprint of your new FreeBills signing key):
 
 1. Play Console › the app › Test and release › Setup › App signing › choose to use your own
    key ("Export and upload a key from Java keystore").
 2. Download Google's PEPK tool from that page and run it on the computer that holds
-   `kallaa-petti-release.jks` (the page shows the exact command). It writes an encrypted
+   `freebills-release.jks` (the page shows the exact command). It writes an encrypted
    file; upload that file.
 3. Upload the first `.aab`, signed with the same key (it then also serves as the upload key).
 4. After the upload, confirm that the SHA-256 shown under App signing equals the fingerprint
@@ -94,18 +94,18 @@ rebuilds every image after a screen changes.
 
 | Field | Limit | Draft |
 |---|---|---|
-| App name | 30 characters | Modern Kallaa Petti (19) |
+| App name | 30 characters | FreeBills (19) |
 | Short description | 80 characters | Free GST billing, stock, payments and reports for Indian shops. Works offline. (78) |
 | Category | | Business |
-| Contact email | | arancastro17@gmail.com |
-| Website | | https://draran.online |
-| Privacy policy | public web page, not a PDF | https://github.com/AranCastro/EasyBill/blob/main/docs/privacy-policy.md (or a copy on draran.online) |
+| Contact email | | lucky.org04@gmail.com |
+| Website | |  |
+| Privacy policy | public web page, not a PDF | https://github.com/luckyorg04-bit/EasyBill/blob/rebrand/freebills/docs/privacy-policy.md |
 
 Table 2. Store listing fields and drafts.
 
 **Full description (draft, under 4,000 characters):**
 
-> Modern Kallaa Petti is a free billing app for shops, traders, salons, clinics, tutors and
+> FreeBills is a free billing app for shops, traders, salons, clinics, tutors and
 > other small businesses in India. Everything is stored on your phone. There is no sign-up,
 > no advertisement and no subscription.
 >

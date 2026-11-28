@@ -1,4 +1,4 @@
-# Modern Kallaa Petti: User Guide (v2.2.0)
+# FreeBills: User Guide (v2.2.0)
 
 ## 1. Install
 1. Copy the APK to the phone (WhatsApp to yourself, USB or Google Drive) and tap it.
@@ -203,6 +203,6 @@ if the screen lock is later removed, the app opens without asking. While the loc
 is on, screenshots and the recent-apps picture of the app are blocked.
 
 ## 11. About and credits
-**More › About and credits** shows who made the app (Dr Aran Castro, with email,
+**More › About and credits** shows the publisher (Ghost Group of Industries), contact (Lucky Dubey, lucky.org04@gmail.com),
 website and phone to contact), the MIT licence, the privacy policy and the
 components the app is built with.

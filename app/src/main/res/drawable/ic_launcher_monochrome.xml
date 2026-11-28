@@ -1,17 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed-icon silhouette (Android 13+): lid, notes, box and coin. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:fillColor="#FF000000" android:pathData="M31,54 L77,54 L74,31 L34,31 Z" />
-    <group android:rotation="-14" android:pivotX="51" android:pivotY="56">
-        <path android:fillColor="#FF000000" android:pathData="M41.5,33 H60.5 A1.5,1.5 0 0 1 62,34.5 V55.5 A1.5,1.5 0 0 1 60.5,57 H41.5 A1.5,1.5 0 0 1 40,55.5 V34.5 A1.5,1.5 0 0 1 41.5,33 Z" />
-    </group>
-    <group android:rotation="12" android:pivotX="59" android:pivotY="56">
-        <path android:fillColor="#FF000000" android:pathData="M49.5,35 H68.5 A1.5,1.5 0 0 1 70,36.5 V55.5 A1.5,1.5 0 0 1 68.5,57 H49.5 A1.5,1.5 0 0 1 48,55.5 V36.5 A1.5,1.5 0 0 1 49.5,35 Z" />
-    </group>
-    <path android:fillColor="#FF000000" android:pathData="M32,51 H76 A2,2 0 0 1 78,53 V54 A2,2 0 0 1 76,56 H32 A2,2 0 0 1 30,54 V53 A2,2 0 0 1 32,51 Z M36,55 H72 A4,4 0 0 1 76,59 V73 A4,4 0 0 1 72,77 H36 A4,4 0 0 1 32,73 V59 A4,4 0 0 1 36,55 Z" />
-    <path android:fillColor="#FF000000" android:pathData="M63,72 A7,7 0 1 1 77,72 A7,7 0 1 1 63,72 Z" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF000000" android:pathData="M27,18 L65,18 L80,33 L80,84 Q80,88 76,88 L31,88 Q27,88 27,84 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M63,54 L83,54 Q90,54 90,61 L90,84 Q90,91 83,91 L63,91 Q56,91 56,84 L56,61 Q56,54 63,54 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M31,67 A13,13 0 1 1 31,93 A13,13 0 1 1 31,67 Z" />
 </vector>

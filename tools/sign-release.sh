@@ -7,7 +7,7 @@ set -euo pipefail
 
 KS="${1:?Give the keystore file}"
 VERSION="${2:?Give the version, for example 1.5.0}"
-ALIAS="${3:-kallaapetti}"
+ALIAS="${3:-freebills}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 UNSIGNED="$ROOT/app/build/outputs/apk/release/app-release-unsigned.apk"
 OUT="$ROOT/app/build/outputs/signed"
@@ -23,7 +23,7 @@ fi
 export KEYSTORE_PASSWORD
 
 mkdir -p "$OUT"
-APK="$OUT/ModernKallaaPetti-v$VERSION.apk"
+APK="$OUT/FreeBills-v$VERSION.apk"
 ALIGNED="$OUT/aligned.tmp.apk"
 rm -f "$APK" "$ALIGNED"
 
@@ -43,7 +43,7 @@ echo "Signed APK: $APK"
 # The app bundle for Google Play, when ./gradlew :app:bundleRelease has been run
 BUNDLE="$ROOT/app/build/outputs/bundle/release/app-release.aab"
 if [ -f "$BUNDLE" ]; then
-  AAB="$OUT/ModernKallaaPetti-v$VERSION.aab"
+  AAB="$OUT/FreeBills-v$VERSION.aab"
   rm -f "$AAB"
   jarsigner -keystore "$KS" -storetype PKCS12 -storepass:env KEYSTORE_PASSWORD -keypass:env KEYSTORE_PASSWORD \
     -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$AAB" "$BUNDLE" "$ALIAS"

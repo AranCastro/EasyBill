@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "EasyBill"
+rootProject.name = "FreeBills"
 
 include(":app")
 include(":core:model")

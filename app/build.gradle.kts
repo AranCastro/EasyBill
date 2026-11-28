@@ -12,7 +12,7 @@ android {
 
     defaultConfig {
         // Kept brand-neutral so the display name can change without breaking updates.
-        applicationId = "online.draran.billing"
+        applicationId = "com.ghostgroup.freebills"
         minSdk = 26
         targetSdk = 37
         versionCode = 20200

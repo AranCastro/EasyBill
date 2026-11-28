@@ -1,6 +1,6 @@
-# Modern Kallaa Petti (MKP)
+# FreeBills
 
-*கல்லாப்பெட்டி: the shop cash box, made digital.* Repository codename: EasyBill.
+*Simple billing, inventory and accounts for Indian businesses.*
 
 Free, offline-first billing, stock and accounts app for Android, for GST and
 non-GST shops in India. Kotlin + Jetpack Compose + Material 3. All data stays
@@ -160,14 +160,13 @@ copies in two safe places, and note the certificate fingerprint:
 bash tools/make-release-keystore.sh          # asks for a password, writes the key outside the repository
 # Windows PowerShell: powershell -ExecutionPolicy Bypass -File tools\make-release-keystore.ps1
 ./gradlew :app:assembleRelease :app:bundleRelease
-bash tools/sign-release.sh ~/kallaa-petti-signing/kallaa-petti-release.jks 2.1.0   # signs the APK and the .aab
+bash tools/sign-release.sh ~/freebills-signing/freebills-release.jks 2.1.0   # signs the APK and the .aab
 ```
 
 Losing the key means no update can ever be installed over the installed app.
 
-Official releases are signed with the certificate whose SHA-256 fingerprint is
-`42:65:F6:84:1D:D6:FC:BC:AA:6A:B3:0F:4F:4D:7C:1C:3A:12:C3:0A:6D:30:AA:4A:EC:8E:36:7E:F7:33:D0:F8`.
-Check a downloaded APK with `apksigner verify --print-certs ModernKallaaPetti-vX.Y.Z.apk`.
+After generating your FreeBills release key, set the GitHub repository variable `EXPECTED_CERT_SHA256` to that key's SHA-256 fingerprint (without colons). Do not reuse the upstream developer's signing certificate.
+Check a downloaded APK with `apksigner verify --print-certs FreeBills-vX.Y.Z.apk`.
 The GitHub release workflow signs the same way when a tag `vX.Y.Z` is pushed, and also
 publishes the signed app bundle (`.aab`) for Google Play. The Play Store steps, and the
 store texts and images in `fastlane/metadata/android/en-IN/`, are described in
@@ -193,10 +192,10 @@ decisions needed before the first public release are in
 ## Licence, privacy and credits
 
 - The app and its source code are released under the **MIT Licence**
-  ([LICENSE](LICENSE)). Copyright © 2026 Dr Aran Castro.
+  ([LICENSE](LICENSE)). The applicable upstream MIT copyright notice is preserved in LICENSE as required by its licence terms.
 - **Privacy policy:** [docs/privacy-policy.md](docs/privacy-policy.md). Business data stays on the
   phone; the app has no account, no advertising and no tracking.
-- **Author:** Dr Aran Castro · arancastro17@gmail.com · https://draran.online · +91 74187 42406
+- **Publisher:** Ghost Group of Industries · Lucky Dubey · lucky.org04@gmail.com
 - Inter font: SIL Open Font License 1.1 (`core/designsystem/FONT_LICENSE_Inter.txt`)
 - Phosphor Icons: MIT (`core/designsystem/ICONS_LICENSE_Phosphor.txt`)
 - ZXing (QR codes): Apache 2.0
@@ -231,10 +230,10 @@ decisions needed before the first public release are in
     book, recent activity on Home, and a new Capital and loans report (PDF/CSV).
   - Suggested by a user, Mansoor Bohari.
 - **2.0.0**: Phone contacts, credits, licence and privacy policy.
-  - The About and credits screen shows the author's photo.
+  - The About and credits screen displays FreeBills publisher and support details.
   - New: add a customer or supplier from the phone's contacts (party form and the
     bill's customer picker) without the contacts permission; About and credits
-    screen with the author's details, the MIT licence, the privacy policy link and
+    screen with publisher and support details, the MIT licence, the privacy policy link and
     the components used.
   - Release: MIT `LICENSE`, privacy policy, the Internet permission declared in the
     manifest (used by Google Play services for the barcode scanner module), and the
@@ -324,7 +323,7 @@ decisions needed before the first public release are in
   counter mode with UPI QR, A4 PDF, WhatsApp share, Android and Bluetooth
   thermal printing, payments, expenses, ten reports with PDF/CSV export,
   backup/restore with daily copies, invoice and printer settings, live dashboard.
-- **0.3.1**: Kallaa petti launcher icon.
-- **0.3.0**: Renamed to Modern Kallaa Petti.
+- **0.3.1**: Original upstream launcher icon.
+- **0.3.0**: Original upstream app branding.
 - **0.2.0**: Theme setting and Phosphor duotone icons.
 - **0.1.0**: Project skeleton, design system, dashboard, CI.

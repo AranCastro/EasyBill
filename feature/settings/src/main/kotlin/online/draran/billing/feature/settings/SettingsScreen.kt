@@ -63,7 +63,6 @@ fun SettingsRoute(
     onInvoiceSettings: () -> Unit = {},
     onPrinter: () -> Unit = {},
     onBackup: () -> Unit = {},
-    onAbout: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
@@ -85,7 +84,6 @@ fun SettingsRoute(
         onInvoiceSettings = onInvoiceSettings,
         onPrinter = onPrinter,
         onBackup = onBackup,
-        onAbout = onAbout,
     )
 }
 
@@ -104,7 +102,6 @@ fun SettingsScreen(
     onInvoiceSettings: () -> Unit = {},
     onPrinter: () -> Unit = {},
     onBackup: () -> Unit = {},
-    onAbout: () -> Unit = {},
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -204,17 +201,6 @@ fun SettingsScreen(
                 }
             }
 
-            item { SectionLabel(stringResource(R.string.settings_about)) }
-            item {
-                SurfaceCard {
-                    ListRow(
-                        title = stringResource(R.string.settings_version, versionName),
-                        subtitle = stringResource(R.string.settings_about_summary),
-                        icon = AppIcons.Info,
-                        onClick = onAbout,
-                    )
-                }
-            }
         }
     }
 }

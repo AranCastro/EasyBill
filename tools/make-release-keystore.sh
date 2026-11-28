@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Creates the release signing key for Modern Kallaa Petti ONCE, outside the repository.
-# Usage: bash tools/make-release-keystore.sh [folder]     (default folder: ~/kallaa-petti-signing)
+# Creates the release signing key for FreeBills ONCE, outside the repository.
+# Usage: bash tools/make-release-keystore.sh [folder]     (default folder: ~/freebills-signing)
 #
 # Keep two copies of the .jks file in two different safe places and write the password in a
 # password manager. If the key is lost, no update can ever be installed over the installed app.
 set -euo pipefail
 
-OUT="${1:-$HOME/kallaa-petti-signing}"
-KS="$OUT/kallaa-petti-release.jks"
-ALIAS="kallaapetti"
+OUT="${1:-$HOME/freebills-signing}"
+KS="$OUT/freebills-release.jks"
+ALIAS="freebills"
 
 mkdir -p "$OUT"
 chmod 700 "$OUT"
@@ -30,18 +30,18 @@ fi
 keytool -genkeypair -v -keystore "$KS" -storetype PKCS12 \
   -alias "$ALIAS" -keyalg RSA -keysize 4096 -validity 36500 \
   -storepass "$PW" -keypass "$PW" \
-  -dname "CN=Modern Kallaa Petti, O=Draran, C=IN"
+  -dname "CN=FreeBills, O=Ghost Group of Industries, C=IN"
 chmod 600 "$KS"
 
 echo
 echo "Certificate fingerprint (keep this; the release check compares against it):"
 keytool -list -v -keystore "$KS" -storepass "$PW" | grep -E "SHA256:|Valid from"
 
-base64 -w0 "$KS" > "$OUT/kallaa-petti-release.jks.base64"
-chmod 600 "$OUT/kallaa-petti-release.jks.base64"
+base64 -w0 "$KS" > "$OUT/freebills-release.jks.base64"
+chmod 600 "$OUT/freebills-release.jks.base64"
 echo
 echo "Key file:    $KS"
-echo "For GitHub:  $OUT/kallaa-petti-release.jks.base64  (value of RELEASE_KEYSTORE_BASE64; delete it after pasting)"
+echo "For GitHub:  $OUT/freebills-release.jks.base64  (value of RELEASE_KEYSTORE_BASE64; delete it after pasting)"
 echo "Alias:       $ALIAS  (value of RELEASE_KEY_ALIAS)"
 echo "Password:    use the same one for RELEASE_STORE_PASSWORD and RELEASE_KEY_PASSWORD"
 echo "Now copy the .jks file to two separate safe places. Never commit it."

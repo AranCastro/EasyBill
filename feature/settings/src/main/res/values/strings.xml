@@ -24,4 +24,9 @@
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_summary">Ask for your fingerprint, face or screen lock when the app opens and after it has been away for a minute</string>
     <string name="settings_app_lock_unavailable">Set a screen lock (PIN, pattern or fingerprint) on your phone first</string>
+    <string name="settings_legal">Legal</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_privacy_policy_summary">How FreeBills handles your information</string>
+    <string name="settings_terms">Terms and conditions</string>
+    <string name="settings_terms_summary">Rules for using FreeBills</string>
 </resources>

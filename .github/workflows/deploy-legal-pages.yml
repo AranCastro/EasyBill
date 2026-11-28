@@ -1,0 +1,42 @@
+name: Publish FreeBills legal pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/legal/**"
+      - ".github/workflows/deploy-legal-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare public legal site
+        run: |
+          mkdir -p _site
+          cp docs/legal/privacy-policy.html _site/privacy-policy.html
+          cp docs/legal/terms-and-conditions.html _site/terms-and-conditions.html
+          cat > _site/index.html <<'EOF'
+          <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreeBills Legal</title></head><body><h1>FreeBills Legal</h1><p><a href="/EasyBill/privacy-policy.html">Privacy Policy</a></p><p><a href="/EasyBill/terms-and-conditions.html">Terms and Conditions</a></p></body></html>
+          EOF
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -8,7 +8,7 @@ on the phone; there is no server and no running cost. (Android's own
 Google account backup may also keep an encrypted copy of the app data, which
 you can switch off in the phone's backup settings.)
 
-**Status: v2.2.0.** Feature-complete for daily shop use (Phases 1–3 of the
+**Status: v2.2.1.** Feature-complete for daily shop use (Phases 1–3 of the
 [project plan](docs/easybill_project-plan_v2.md)), plus business logo,
 authorised signature and industry modes for service businesses
 ([plan](docs/easybill_industry-plan_v1.md)). User guide:
@@ -26,7 +26,7 @@ authorised signature and industry modes for service businesses
 |---|---|---|---|
 | ![](docs/screenshots/app/business_type.png) | ![](docs/screenshots/app/signatory.png) | ![](docs/screenshots/app/salon_bill_editor.png) | ![](docs/screenshots/app/fee_receipt.png) |
 
-## Features
+## Changelog\n\n- **2.2.1**: Updated privacy disclosures and terms; added direct Privacy Policy and Terms links in Settings. No advertising SDKs or ads added.\n\n## Features
 
 **Industry modes** (v1.1)
 - Seven business types: Shop / Retail, School / Coaching / Training,

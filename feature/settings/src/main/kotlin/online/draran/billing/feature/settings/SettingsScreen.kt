@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -103,6 +104,7 @@ fun SettingsScreen(
     onPrinter: () -> Unit = {},
     onBackup: () -> Unit = {},
 ) {
+    val uriHandler = LocalUriHandler.current
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -177,6 +179,20 @@ fun SettingsScreen(
                 SettingsGroup(
                     listOf(
                         SettingEntry(AppIcons.Database, R.string.settings_backup, R.string.settings_backup_summary, onBackup, ext.received, ext.receivedContainer),
+                    ),
+                )
+            }
+
+            item { SectionLabel(stringResource(R.string.settings_legal)) }
+            item {
+                SettingsGroup(
+                    listOf(
+                        SettingEntry(AppIcons.Database, R.string.settings_privacy_policy, R.string.settings_privacy_policy_summary, {
+                            uriHandler.openUri("https://luckyorg04-bit.github.io/EasyBill/privacy-policy.html")
+                        }),
+                        SettingEntry(AppIcons.NotePencil, R.string.settings_terms, R.string.settings_terms_summary, {
+                            uriHandler.openUri("https://luckyorg04-bit.github.io/EasyBill/terms-and-conditions.html")
+                        }),
                     ),
                 )
             }

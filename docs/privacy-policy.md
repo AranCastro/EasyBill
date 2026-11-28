@@ -1,95 +1,72 @@
-# FreeBills: Privacy Policy
+# FreeBills Privacy Policy
 
-Effective from 4 October 2026.
+**Effective date:** 29 November 2026  
+**App:** FreeBills for Android  
+**Package:** `com.ghostgroup.freebills`  
+**Publisher:** Ghost Group of Industries  
+**Privacy contact:** lucky.org04@gmail.com
 
-FreeBills ("the app") is a free billing, stock and accounts app for
-Android, published by Ghost Group of Industries. This policy explains what the app does with
-your information. In short: your business data stays on your phone, and the app
-has no account, no server, no advertising and no tracking.
+FreeBills is an offline-first billing, inventory and business-record application. It does not require an account or sign-in. This release does not include advertising SDKs, in-app advertising, subscriptions or in-app purchases.
 
-## 1. Who is responsible
+## 1. Information stored on your device
 
-Ghost Group of Industries
-Publisher contact: Lucky Dubey
-Email: lucky.org04@gmail.com
+FreeBills stores information you choose to enter in the app's private local storage. This may include your business profile (business name, address, phone, email, GSTIN, UPI ID, bank details, Udyam number, logo and signature); customer and supplier details (names, phone numbers, GSTINs, addresses and balances); products and services, HSN/SAC codes, prices, purchase costs, stock quantities and barcodes; invoices, estimates, purchase bills, returns, payments, expenses, cash/bank entries, reports and preferences.
 
-## 2. What the app stores, and where
+The developer does not operate a FreeBills account service or application server and does not receive this locally stored business data through the app.
 
-The app stores the following on your phone only, in its private storage:
+## 2. Contacts, images and files
 
-- your business profile (name, address, phone, email, GSTIN, UPI ID, bank details,
-  Udyam number, logo, signature);
-- your customers and suppliers (name, phone, GSTIN, address, balances);
-- your items, bills, estimates, returns, payments and expenses;
-- your settings (theme, bill numbering, printer, app lock on or off).
+- **Contact selection:** If you choose to add a customer or supplier from your phone contacts, Android's system contact picker lets you select an individual contact. FreeBills receives the selected details (such as name and phone number) so you can save them. The app does not request broad access to your contacts.
+- **Business logo and signature:** If you choose an image using Android's photo picker, the app receives access to the image you select and stores it locally.
+- **PDF, spreadsheet and print actions:** When you choose Share, WhatsApp, Print or Export, the document is passed to the app, printer or destination you select. The destination provider's privacy terms apply after sharing.
 
-None of this is sent to the developer or to any server run by the developer. The
-developer cannot see it.
+## 3. Backups and transfers you initiate
 
-## 3. What leaves your phone, and only when you choose
+Manual backup files contain business data stored by the app. They are written to the destination you choose, which may be Google Drive, Downloads, removable storage or another document provider. Backup files are not encrypted or password-protected by FreeBills; protect them as confidential business information.
 
-- **Sharing a bill or report.** When you tap WhatsApp, Share PDF, Print or Share
-  as Excel, the file goes to the app or printer you pick. What that app does with
-  it is governed by its own policy (for example WhatsApp's).
-- **Backup files.** "Back up now" saves a file where you choose (Google Drive,
-  Downloads, a pen drive). The file holds all your data and is not password
-  protected. Keep it somewhere private. The app also keeps up to seven automatic
-  copies inside its own storage; they are deleted when you uninstall the app.
-- **Android Auto Backup.** Android may keep an encrypted copy of the app's data
-  in your Google account when your phone has a screen lock. You can switch this
-  off in your phone's backup settings.
-- **Bluetooth printing.** Receipts are sent to the Bluetooth printer you select.
+The app also keeps a limited number of automatic local backup copies in its private storage. Android's device backup service may separately back up eligible app data to the Google account associated with your device, depending on Android settings and device configuration. You control Android backup through your device settings.
 
-## 4. Permissions
+Bluetooth printing sends the receipt data needed for the print job to the Bluetooth printer you select.
 
-| Permission | Why |
-|---|---|
-| Nearby devices (Bluetooth) | To print receipts on your paired thermal printer. Used only when you print or choose a printer. |
-| Internet | Declared because the Google barcode scanner module is downloaded by Google Play services the first time you scan. The app itself does not send your business data over the internet. |
-| Contacts | The app does **not** hold the contacts permission. When you choose "From contacts", Android's own contact picker opens; only the name and phone number of the contact you pick are given to the app. |
+## 4. Barcode scanning and third-party services
 
-The app does not use your location, camera permission, microphone, photos library
-or SMS. Choosing a logo or signature uses the Android photo picker, which gives
-the app only the image you select.
+Barcode scanning uses Google's code-scanning component delivered through Google Play services. Google Play services may download the scanner module and process technical, diagnostic or usage information under Google's own terms and privacy disclosures. This processing is controlled by Google, not by Ghost Group of Industries. Review Google's [Privacy Policy](https://policies.google.com/privacy) and [ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure).
 
-## 5. Barcode scanning
+FreeBills does not include an advertising SDK, display ads or sell personal information. The app's own billing and business records are not uploaded to a developer-operated server.
 
-Barcode scanning uses Google's code scanner (ML Kit through Google Play
-services). Scanning happens on your phone. Google Play services may collect
-technical and usage information as described in Google's own terms and privacy
-policy; that information is handled by Google, not by this app.
+## 5. Permissions and device features
 
-## 6. UPI payment codes
+- **Internet:** Supports obtaining the barcode-scanning component and opening external links. FreeBills does not use it to upload invoices or the business database to a developer server.
+- **Bluetooth / Nearby devices:** Used when you choose a Bluetooth thermal printer.
+- **System contact picker:** Used only when you choose a contact to add.
+- **System photo picker:** Used only when you choose a logo or signature image.
+- **Biometric/device credential prompt:** If you enable app lock, Android verifies your fingerprint, face or device credential. FreeBills does not receive your biometric template or PIN.
 
-The UPI QR code on a bill or at the counter is created on your phone from your
-UPI ID and the amount. The app does not process, see or store any payment. The
-payment is made between the customer's UPI app and your bank.
+FreeBills does not request camera, microphone, location, SMS or broad contacts permissions for its core functions.
 
-## 7. App lock
+## 6. Retention and deletion
 
-If you switch on App lock, the app asks for your fingerprint, face or phone
-screen lock using Android's own system. The app never sees your fingerprint or
-PIN. While the lock is on, screenshots and the recent-apps picture of the app
-are blocked.
+Your locally stored records remain on your device until you delete them or remove the app. You can clear FreeBills data from Android Settings > Apps > FreeBills > Storage > Clear data, or uninstall the app. Export a backup first if you need to keep your records.
 
-## 8. Children
+You must separately delete backup files you saved to Google Drive, Downloads, removable storage or another destination. Data shared with another app or service must be managed with that provider.
 
-The app is meant for business owners and is not directed at children.
+Because FreeBills does not provide user accounts, there is no FreeBills account to delete and no developer-hosted account database.
 
-## 9. Your choices and deleting your data
+## 7. Children
 
-- To delete the data in the app, use the phone's Settings › Apps › FreeBills › Storage › Clear data, or uninstall the app.
-- Backup files you saved yourself (for example on Google Drive) must be deleted
-  by you.
-- Customers' details belong to your business. You are responsible for using them
-  in line with the law that applies to your business.
+FreeBills is a business productivity tool intended for business owners and adults. It is not directed at children.
 
-## 10. Changes to this policy
+## 8. Security
 
-If the app changes in a way that affects this policy, the policy will be updated
-and the date at the top will change. The current version is always at
-https://github.com/luckyorg04-bit/EasyBill/blob/rebrand/freebills/docs/privacy-policy.md
+FreeBills stores its working business database in the app's private storage area managed by Android. Device security, operating-system updates and protection of exported backup files remain important. No method of storage or transmission is completely risk-free.
 
-## 11. Contact
+## 9. Changes to this policy
 
-Questions about this policy: lucky.org04@gmail.com
+We may update this policy when app functionality, third-party components or applicable requirements change. The effective date above will be updated. The current policy is also available in the repository at [docs/legal/privacy-policy.html](legal/privacy-policy.html).
+
+## 10. Contact
+
+**Ghost Group of Industries**  
+Email: [lucky.org04@gmail.com](mailto:lucky.org04@gmail.com)
+
+This policy is an informational disclosure and is not legal advice.

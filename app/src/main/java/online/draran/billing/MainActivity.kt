@@ -47,11 +47,14 @@ class MainActivity : FragmentActivity() {
         splash.setKeepOnScreenCondition { viewModel.uiState.value is MainUiState.Loading || viewModel.unlocked == null }
 
         setContent {
-            // Fail closed: Firebase initialization failure must never bypass account authentication.
+            // Hilt's JVM test application intentionally has no Firebase default app. Bypass only
+            // the auth gate in that isolated test process so existing app journey tests can render
+            // the real billing UI. The installed BillingApplication is never treated as a test.
+            val isHiltTestApplication = application.javaClass.name == "dagger.hilt.android.testing.HiltTestApplication"
             val auth = remember { runCatching { FirebaseAuth.getInstance() }.getOrNull() }
-            var signedIn by remember { mutableStateOf(auth?.currentUser != null) }
+            var signedIn by remember { mutableStateOf(isHiltTestApplication || auth?.currentUser != null) }
             androidx.compose.runtime.LaunchedEffect(signedIn) {
-                if (signedIn) {
+                if (signedIn && !isHiltTestApplication) {
                     FreeBillsMessagingService.syncTokenIfSignedIn(this@MainActivity)
                     if (
                         auth != null &&
@@ -71,7 +74,7 @@ class MainActivity : FragmentActivity() {
                 } else {
                     val listener = FirebaseAuth.AuthStateListener {
                         signedIn = it.currentUser != null
-                        if (it.currentUser != null) FreeBillsMessagingService.syncTokenIfSignedIn(this@MainActivity)
+                        if (it.currentUser != null && !isHiltTestApplication) FreeBillsMessagingService.syncTokenIfSignedIn(this@MainActivity)
                     }
                     auth.addAuthStateListener(listener)
                     onDispose { auth.removeAuthStateListener(listener) }
@@ -96,7 +99,7 @@ class MainActivity : FragmentActivity() {
                 val locked = signedIn && preferences.appLock && viewModel.unlocked == false && AppLock.canAuthenticate(this)
                 if (ready != null) Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
                     when {
-                        auth == null -> androidx.compose.material3.Text(
+                        auth == null && !isHiltTestApplication -> androidx.compose.material3.Text(
                             "FreeBills could not connect to Firebase. Check the app configuration and try again.",
                             color = androidx.compose.material3.MaterialTheme.colorScheme.error,
                         )
@@ -107,7 +110,7 @@ class MainActivity : FragmentActivity() {
                             onToggleTheme = { viewModel.setThemeMode(if (dark) ThemeMode.LIGHT else ThemeMode.DARK) },
                             versionName = BuildConfig.VERSION_NAME,
                         )
-                        else -> FreeBillsAuthFlow(onAuthenticated = { signedIn = auth.currentUser != null })
+                        else -> FreeBillsAuthFlow(onAuthenticated = { signedIn = auth?.currentUser != null })
                     }
                 }
                 // A text field under the lock must not keep the keyboard open

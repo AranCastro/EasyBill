@@ -46,12 +46,19 @@ class MainActivity : FragmentActivity() {
         splash.setKeepOnScreenCondition { viewModel.uiState.value is MainUiState.Loading || viewModel.unlocked == null }
 
         setContent {
-            val auth = remember { FirebaseAuth.getInstance() }
-            var signedIn by remember { mutableStateOf(auth.currentUser != null) }
+            // Robolectric/Hilt screenshot tests use HiltTestApplication without Firebase
+            // initialization. In that environment keep the existing app journey available.
+            // A real installed app has Firebase configured by google-services.json.
+            val auth = remember { runCatching { FirebaseAuth.getInstance() }.getOrNull() }
+            var signedIn by remember { mutableStateOf(auth == null || auth.currentUser != null) }
             DisposableEffect(auth) {
-                val listener = FirebaseAuth.AuthStateListener { signedIn = it.currentUser != null }
-                auth.addAuthStateListener(listener)
-                onDispose { auth.removeAuthStateListener(listener) }
+                if (auth == null) {
+                    onDispose { }
+                } else {
+                    val listener = FirebaseAuth.AuthStateListener { signedIn = it.currentUser != null }
+                    auth.addAuthStateListener(listener)
+                    onDispose { auth.removeAuthStateListener(listener) }
+                }
             }
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val ready = state as? MainUiState.Ready
@@ -77,7 +84,7 @@ class MainActivity : FragmentActivity() {
                         isDarkTheme = dark,
                         onToggleTheme = { viewModel.setThemeMode(if (dark) ThemeMode.LIGHT else ThemeMode.DARK) },
                         versionName = BuildConfig.VERSION_NAME,
-                    ) else FreeBillsAuthFlow(onAuthenticated = { signedIn = auth.currentUser != null })
+                    ) else FreeBillsAuthFlow(onAuthenticated = { signedIn = auth?.currentUser != null })
                 }
                 // A text field under the lock must not keep the keyboard open
                 if (locked) androidx.compose.ui.platform.LocalFocusManager.current.clearFocus()

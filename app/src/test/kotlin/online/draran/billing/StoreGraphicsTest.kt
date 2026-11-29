@@ -99,6 +99,9 @@ class StoreScreenshotsTest {
     }
 
     @Test fun storeScreens() {
+        // Other app journey tests may have left an onboarded shop in the shared
+        // Robolectric sandbox. Reset the business profile before capturing onboarding.
+        runBlocking { business.save(online.draran.billing.core.model.Business()) }
         waitForText("Start billing")
         runBlocking {
             business.save(

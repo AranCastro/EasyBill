@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId}/profile/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/business/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/invoices/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/invoiceLines/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/parties/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/items/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/payments/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/allocations/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/noteAllocations/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/expenses/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/stockAdjustments/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/docCounters/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/capitalEntries/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/cashSetup/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/cashMoves/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/devices/{deviceId} {
+      allow read, write: if signedInAs(userId);
+    }
+    // Only trusted server code (Admin SDK) may write verified subscription/trial state.
+    match /users/{userId}/entitlements/{document=**} {
+      allow read: if signedInAs(userId);
+      allow write: if false;
+    }
+    match /users/{userId}/trials/{document=**} {
+      allow read: if signedInAs(userId);
+      allow write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

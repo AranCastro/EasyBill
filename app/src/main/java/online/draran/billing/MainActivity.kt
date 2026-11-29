@@ -29,6 +29,7 @@ import online.draran.billing.ui.LockScreen
 import online.draran.billing.ui.AppLock
 import online.draran.billing.notifications.FreeBillsMessagingService
 import online.draran.billing.ui.FreeBillsAuthFlow
+import online.draran.billing.ui.OnlineOnlyGate
 import com.google.firebase.auth.FirebaseAuth
 
 @AndroidEntryPoint
@@ -47,6 +48,7 @@ class MainActivity : FragmentActivity() {
         splash.setKeepOnScreenCondition { viewModel.uiState.value is MainUiState.Loading || viewModel.unlocked == null }
 
         setContent {
+            OnlineOnlyGate {
             // Robolectric/Hilt screenshot tests use HiltTestApplication without Firebase
             // initialization. In that environment keep the existing app journey available.
             // A real installed app has Firebase configured by google-services.json.
@@ -96,6 +98,7 @@ class MainActivity : FragmentActivity() {
                 // A text field under the lock must not keep the keyboard open
                 if (locked) androidx.compose.ui.platform.LocalFocusManager.current.clearFocus()
                 if (locked) LockScreen(onUnlock = { AppLock.prompt(this, onSuccess = viewModel::unlock) }, onLeave = ::finish)
+            }
             }
         }
     }

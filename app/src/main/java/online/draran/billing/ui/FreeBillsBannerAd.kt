@@ -27,7 +27,8 @@ fun FreeBillsBannerAd(modifier: Modifier = Modifier) {
     val isPreview = LocalInspectionMode.current
     val adsInitialized by AdsSdkState.initialized.collectAsState()
     val isPremium by FreeBillsSubscriptionManager.isPremium.collectAsState()
-    if (isPremium) return
+    val entitlementLoaded by FreeBillsSubscriptionManager.entitlementLoaded.collectAsState()
+    if (!entitlementLoaded || isPremium) return
     val adView = remember(context) { AdView(context) }
     val adUnitId = if (BuildConfig.DEBUG) {
         "ca-app-pub-3940256099942544/9214589741"

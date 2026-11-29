@@ -35,6 +35,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import online.draran.billing.R
+import online.draran.billing.ui.FreeBillsBannerAd
 import online.draran.billing.core.designsystem.component.AppFab
 import online.draran.billing.core.designsystem.icon.AppIcons
 import online.draran.billing.core.model.CapitalKind
@@ -136,7 +137,9 @@ fun BillingApp(
     Scaffold(
         bottomBar = {
             if (currentTab != null) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                androidx.compose.foundation.layout.Column {
+                    FreeBillsBannerAd()
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
                     TopLevelDestination.entries.forEach { tab ->
                         val selected = tab == currentTab
                         NavigationBarItem(
@@ -155,6 +158,7 @@ fun BillingApp(
                                 )
                             },
                         )
+                    }
                     }
                 }
             }

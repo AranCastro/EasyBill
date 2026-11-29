@@ -7,6 +7,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
@@ -24,6 +28,8 @@ import online.draran.billing.core.model.UserPreferences
 import online.draran.billing.ui.BillingApp
 import online.draran.billing.ui.LockScreen
 import online.draran.billing.ui.AppLock
+import online.draran.billing.ui.FreeBillsAuthFlow
+import com.google.firebase.auth.FirebaseAuth
 
 @AndroidEntryPoint
 // FragmentActivity: the fingerprint / screen-lock prompt (BiometricPrompt) needs it
@@ -41,6 +47,13 @@ class MainActivity : FragmentActivity() {
         splash.setKeepOnScreenCondition { viewModel.uiState.value is MainUiState.Loading || viewModel.unlocked == null }
 
         setContent {
+            val auth = remember { FirebaseAuth.getInstance() }
+            var signedIn by remember { mutableStateOf(auth.currentUser != null) }
+            DisposableEffect(auth) {
+                val listener = FirebaseAuth.AuthStateListener { signedIn = it.currentUser != null }
+                auth.addAuthStateListener(listener)
+                onDispose { auth.removeAuthStateListener(listener) }
+            }
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val ready = state as? MainUiState.Ready
             val preferences = ready?.preferences ?: UserPreferences()
@@ -59,13 +72,13 @@ class MainActivity : FragmentActivity() {
                 // The lock covers the app instead of replacing it, so a half-made bill is still there after unlocking
                 val locked = preferences.appLock && viewModel.unlocked == false && AppLock.canAuthenticate(this)
                 if (ready != null) Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
-                    BillingApp(
+                    if (signedIn) BillingApp(
                         onboarded = ready.onboarded,
                         businessType = ready.businessType,
                         isDarkTheme = dark,
                         onToggleTheme = { viewModel.setThemeMode(if (dark) ThemeMode.LIGHT else ThemeMode.DARK) },
                         versionName = BuildConfig.VERSION_NAME,
-                    )
+                    ) else FreeBillsAuthFlow(onAuthenticated = { signedIn = auth.currentUser != null })
                 }
                 // A text field under the lock must not keep the keyboard open
                 if (locked) androidx.compose.ui.platform.LocalFocusManager.current.clearFocus()

@@ -80,6 +80,7 @@ fun DashboardRoute(
     contentPadding: PaddingValues,
     onOpenRecent: (RecentTransaction) -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel(),
+    onSubscription: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val logo by viewModel.logo.collectAsStateWithLifecycle()
@@ -101,6 +102,7 @@ fun DashboardRoute(
         onToggleTheme = onToggleTheme,
         contentPadding = contentPadding,
         onOpenRecent = onOpenRecent,
+        onSubscription = onSubscription,
     )
 }
 
@@ -116,6 +118,7 @@ fun DashboardScreen(
     onOpenRecent: (RecentTransaction) -> Unit = {},
     logo: ImageBitmap? = null,
     businessType: BusinessType = BusinessType.RETAIL,
+    onSubscription: () -> Unit = {},
 ) {
     val ext = BillingTheme.extendedColors
     // Surface sets the content colour so text and icons follow light/dark theme
@@ -139,6 +142,7 @@ fun DashboardScreen(
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme,
                     onSettings = { onNavigate(DashboardDestination.SETTINGS) },
+                    onSubscription = onSubscription,
                 )
             }
             item(key = "hero") {
@@ -287,6 +291,7 @@ private fun Header(
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onSettings: () -> Unit,
+    onSubscription: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -327,6 +332,7 @@ private fun Header(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        TextButton(onClick = onSubscription) { Text("Remove ads", maxLines = 1) }
         // One tap to switch between light and dark
         IconButton(onClick = onToggleTheme) {
             Icon(

@@ -55,7 +55,19 @@ class MainActivity : FragmentActivity() {
             val auth = remember { runCatching { FirebaseAuth.getInstance() }.getOrNull() }
             var signedIn by remember { mutableStateOf(auth == null || auth.currentUser != null) }
             androidx.compose.runtime.LaunchedEffect(signedIn) {
-                if (signedIn) FreeBillsMessagingService.syncTokenIfSignedIn(this@MainActivity)
+                if (signedIn) {
+                    FreeBillsMessagingService.syncTokenIfSignedIn(this@MainActivity)
+                    if (
+                        auth != null &&
+                        android.os.Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                        !getSharedPreferences("freebills_push", MODE_PRIVATE).getBoolean("notification_prompted", false)
+                    ) {
+                        getSharedPreferences("freebills_push", MODE_PRIVATE).edit()
+                            .putBoolean("notification_prompted", true).apply()
+                        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
+                    }
+                }
             }
             DisposableEffect(auth) {
                 if (auth == null) {

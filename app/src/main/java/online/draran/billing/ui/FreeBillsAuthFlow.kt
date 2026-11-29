@@ -175,7 +175,12 @@ private fun AuthButtonLabel(label: String, busy: Boolean) {
 }
 
 private suspend fun com.google.android.gms.tasks.Task<*>.awaitAuth() =
-    kotlinx.coroutines.tasks.await(this)
+    kotlinx.coroutines.suspendCancellableCoroutine<Unit> { continuation ->
+        addOnCompleteListener { task ->
+            if (task.isSuccessful) continuation.resume(Unit, null)
+            else continuation.resumeWith(Result.failure(task.exception ?: IllegalStateException("Authentication failed")))
+        }
+    }
 
 private fun authError(error: Exception): String {
     val code = (error as? com.google.firebase.FirebaseException)?.message.orEmpty()

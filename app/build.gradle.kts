@@ -64,6 +64,7 @@ dependencies {
     implementation(libs.googleid)
 
     implementation(libs.google.mobile.ads.nextgen)
+    implementation(libs.play.billing)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)

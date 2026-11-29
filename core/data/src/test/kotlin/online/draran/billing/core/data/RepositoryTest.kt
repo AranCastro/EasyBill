@@ -427,7 +427,7 @@ class RepositoryTest {
         }
         val zip = ByteArrayOutputStream()
         java.util.zip.ZipOutputStream(zip).use { z ->
-            z.putNextEntry(java.util.zip.ZipEntry("manifest.txt")); z.write("app=Modern Kallaa Petti\n".toByteArray()); z.closeEntry()
+            z.putNextEntry(java.util.zip.ZipEntry("manifest.txt")); z.write("app=FreeBills\n".toByteArray()); z.closeEntry()
             z.putNextEntry(java.util.zip.ZipEntry("database.db")); z.write(fake.readBytes()); z.closeEntry()
         }
         val failure = runCatching { BackupManager(context, fileDb).restore(zip.toByteArray().inputStream()) }.exceptionOrNull()
@@ -445,7 +445,7 @@ class RepositoryTest {
         ItemRepository(fileDb.itemDao()).save(Item(name = "Keep Me"))
         val zip = ByteArrayOutputStream()
         java.util.zip.ZipOutputStream(zip).use { z ->
-            z.putNextEntry(java.util.zip.ZipEntry("manifest.txt")); z.write("app=Modern Kallaa Petti\n".toByteArray()); z.closeEntry()
+            z.putNextEntry(java.util.zip.ZipEntry("manifest.txt")); z.write("app=FreeBills\n".toByteArray()); z.closeEntry()
             z.putNextEntry(java.util.zip.ZipEntry("database.db")); z.write("SQLite format 3\u0000 but nothing useful follows".toByteArray()); z.closeEntry()
         }
         assertTrue(runCatching { BackupManager(context, fileDb).restore(zip.toByteArray().inputStream()) }.isFailure)
@@ -658,7 +658,7 @@ class RepositoryTest {
         }
         val zip = ByteArrayOutputStream()
         java.util.zip.ZipOutputStream(zip).use { z ->
-            z.putNextEntry(java.util.zip.ZipEntry("manifest.txt")); z.write("app=Modern Kallaa Petti\n".toByteArray()); z.closeEntry()
+            z.putNextEntry(java.util.zip.ZipEntry("manifest.txt")); z.write("app=FreeBills\n".toByteArray()); z.closeEntry()
             z.putNextEntry(java.util.zip.ZipEntry("database.db")); z.write(odd.readBytes()); z.closeEntry()
         }
         val failure = runCatching { BackupManager(context, fileDb).restore(zip.toByteArray().inputStream()) }.exceptionOrNull()

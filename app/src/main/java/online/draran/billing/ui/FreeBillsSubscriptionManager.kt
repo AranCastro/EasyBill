@@ -90,8 +90,8 @@ object FreeBillsSubscriptionManager {
         val params = QueryProductDetailsParams.newBuilder().setProductList(products).build()
         client.queryProductDetailsAsync(params) { result, details ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                _products.value = details.productDetailsList
-                _message.value = if (details.productDetailsList.isEmpty()) {
+                _products.value = details
+                _message.value = if (details.isEmpty()) {
                     "Subscription products are not available in Google Play yet."
                 } else {
                     "Select a plan. All plans include the same ad-free features."

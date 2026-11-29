@@ -4,7 +4,7 @@ import android.app.Activity
 import android.os.SystemClock
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdPreloader
-import com.google.android.libraries.ads.mobile.sdk.interstitial.PreloadConfiguration
+import com.google.android.libraries.ads.mobile.sdk.common.PreloadConfiguration
 
 /**
  * Interstitials are only considered after a completed invoice save.

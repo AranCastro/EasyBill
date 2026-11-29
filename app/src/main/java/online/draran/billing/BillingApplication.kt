@@ -4,6 +4,7 @@ import android.app.Application
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import online.draran.billing.ui.FreeBillsInterstitialAds
+import online.draran.billing.ui.FreeBillsSubscriptionManager
 import online.draran.billing.ui.AdsSdkState
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope

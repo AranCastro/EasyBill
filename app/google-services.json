@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "553308887426",
+    "project_id": "freebilss",
+    "storage_bucket": "freebilss.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:553308887426:android:bc7cbe4b78e92f890c579b",
+        "android_client_info": {
+          "package_name": "com.ghostgroup.freebills"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzstKjHvvNBaOwpJJsxWQZ6JKnanCl8CU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

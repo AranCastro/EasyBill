@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 class BillingApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        FreeBillsSubscriptionManager.initialize(this)
         // Initialize Google's current Next-Gen Mobile Ads SDK off the main thread.
         CoroutineScope(Dispatchers.IO).launch {
             MobileAds.initialize(

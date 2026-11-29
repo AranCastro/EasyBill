@@ -15,8 +15,8 @@ android {
         applicationId = "com.ghostgroup.freebills"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20201
-        versionName = "2.2.1"
+        versionCode = 20202
+        versionName = "2.2.2"
     }
 
     buildTypes {

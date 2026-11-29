@@ -1,0 +1,1 @@
+FreeBills 2.2.2: Maintenance release with a new Play Store version code (20202) for the next production submission. No advertising SDKs or ads added.

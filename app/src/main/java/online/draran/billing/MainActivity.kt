@@ -29,7 +29,6 @@ import online.draran.billing.ui.LockScreen
 import online.draran.billing.ui.AppLock
 import online.draran.billing.notifications.FreeBillsMessagingService
 import online.draran.billing.ui.FreeBillsAuthFlow
-import online.draran.billing.ui.OnlineOnlyGate
 import com.google.firebase.auth.FirebaseAuth
 
 @AndroidEntryPoint
@@ -48,12 +47,9 @@ class MainActivity : FragmentActivity() {
         splash.setKeepOnScreenCondition { viewModel.uiState.value is MainUiState.Loading || viewModel.unlocked == null }
 
         setContent {
-            OnlineOnlyGate {
-            // Robolectric/Hilt screenshot tests use HiltTestApplication without Firebase
-            // initialization. In that environment keep the existing app journey available.
-            // A real installed app has Firebase configured by google-services.json.
+            // Fail closed: Firebase initialization failure must never bypass account authentication.
             val auth = remember { runCatching { FirebaseAuth.getInstance() }.getOrNull() }
-            var signedIn by remember { mutableStateOf(auth == null || auth.currentUser != null) }
+            var signedIn by remember { mutableStateOf(auth?.currentUser != null) }
             androidx.compose.runtime.LaunchedEffect(signedIn) {
                 if (signedIn) {
                     FreeBillsMessagingService.syncTokenIfSignedIn(this@MainActivity)
@@ -99,18 +95,24 @@ class MainActivity : FragmentActivity() {
                 // The lock covers the app instead of replacing it, so a half-made bill is still there after unlocking
                 val locked = signedIn && preferences.appLock && viewModel.unlocked == false && AppLock.canAuthenticate(this)
                 if (ready != null) Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
-                    if (signedIn) BillingApp(
-                        onboarded = ready.onboarded,
-                        businessType = ready.businessType,
-                        isDarkTheme = dark,
-                        onToggleTheme = { viewModel.setThemeMode(if (dark) ThemeMode.LIGHT else ThemeMode.DARK) },
-                        versionName = BuildConfig.VERSION_NAME,
-                    ) else FreeBillsAuthFlow(onAuthenticated = { signedIn = auth?.currentUser != null })
+                    when {
+                        auth == null -> androidx.compose.material3.Text(
+                            "FreeBills could not connect to Firebase. Check the app configuration and try again.",
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                        )
+                        signedIn -> BillingApp(
+                            onboarded = ready.onboarded,
+                            businessType = ready.businessType,
+                            isDarkTheme = dark,
+                            onToggleTheme = { viewModel.setThemeMode(if (dark) ThemeMode.LIGHT else ThemeMode.DARK) },
+                            versionName = BuildConfig.VERSION_NAME,
+                        )
+                        else -> FreeBillsAuthFlow(onAuthenticated = { signedIn = auth.currentUser != null })
+                    }
                 }
                 // A text field under the lock must not keep the keyboard open
                 if (locked) androidx.compose.ui.platform.LocalFocusManager.current.clearFocus()
                 if (locked) LockScreen(onUnlock = { AppLock.prompt(this, onSuccess = viewModel::unlock) }, onLeave = ::finish)
-            }
             }
         }
     }

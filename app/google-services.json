@@ -12,6 +12,20 @@
           "package_name": "com.ghostgroup.freebills"
         }
       },
+      "oauth_client": [
+        {
+          "client_id": "553308887426-dkucmcmpocf53mcc7pnu0k79ldcfjr5e.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ghostgroup.freebills",
+            "certificate_hash": "a09ba9d2659777776ead924f8134fe5418509ed1"
+          }
+        },
+        {
+          "client_id": "553308887426-5cbdbndfu60vhdfilevgotfv8u6dojob.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCzstKjHvvNBaOwpJJsxWQZ6JKnanCl8CU"
@@ -19,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "553308887426-5cbdbndfu60vhdfilevgotfv8u6dojob.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

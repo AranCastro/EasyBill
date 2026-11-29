@@ -15,8 +15,8 @@ android {
         applicationId = "com.ghostgroup.freebills"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20202
-        versionName = "2.2.2"
+        versionCode = 20203
+        versionName = "2.2.3"
     }
 
     buildTypes {
@@ -59,6 +59,7 @@ dependencies {
     implementation(project(":feature:money"))
     implementation(project(":feature:reports"))
 
+    implementation(libs.google.mobile.ads.nextgen)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)

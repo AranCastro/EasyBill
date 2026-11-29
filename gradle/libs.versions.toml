@@ -34,7 +34,8 @@ google-mobile-ads-nextgen = { module = "com.google.android.libraries.ads.mobile.
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 firebase-firestore = { module = "com.google.firebase:firebase-firestore" }
-firebase-storage = { module = "com.google.firebase:firebase-storage" }
+firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appcheck-playintegrity" }
+firebase-appcheck-debug = { module = "com.google.firebase:firebase-appcheck-debug" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 play-billing = { module = "com.android.billingclient:billing-ktx", version.ref = "playBilling" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidxCredentials" }

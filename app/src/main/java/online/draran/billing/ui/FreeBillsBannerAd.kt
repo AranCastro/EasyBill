@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -23,6 +25,7 @@ import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 fun FreeBillsBannerAd(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
+    val adsInitialized by AdsSdkState.initialized.collectAsState()
     val adView = remember(context) { AdView(context) }
     val adUnitId = if (BuildConfig.DEBUG) {
         "ca-app-pub-3940256099942544/9214589741"
@@ -30,8 +33,8 @@ fun FreeBillsBannerAd(modifier: Modifier = Modifier) {
         "ca-app-pub-2409245129826558/2449804321"
     }
 
-    LaunchedEffect(adView, adUnitId) {
-        if (!isPreview) {
+    LaunchedEffect(adView, adUnitId, adsInitialized) {
+        if (!isPreview && adsInitialized) {
             val density = context.resources.displayMetrics.density
             val widthDp = (context.resources.displayMetrics.widthPixels / density).toInt()
             val size = AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)

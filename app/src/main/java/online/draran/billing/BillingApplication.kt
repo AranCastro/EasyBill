@@ -3,6 +3,7 @@ package online.draran.billing
 import android.app.Application
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
+import online.draran.billing.ui.FreeBillsInterstitialAds
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +18,9 @@ class BillingApplication : Application() {
             MobileAds.initialize(
                 this@BillingApplication,
                 InitializationConfig.Builder("ca-app-pub-2409245129826558~7925492280").build(),
-            ) { }
+            ) {
+                FreeBillsInterstitialAds.start(BuildConfig.DEBUG)
+            }
         }
     }
 }

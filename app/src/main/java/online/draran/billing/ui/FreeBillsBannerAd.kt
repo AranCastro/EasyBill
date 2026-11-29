@@ -1,5 +1,7 @@
 package online.draran.billing.ui
 
+import online.draran.billing.BuildConfig
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable

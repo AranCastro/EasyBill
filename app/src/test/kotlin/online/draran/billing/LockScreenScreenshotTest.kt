@@ -26,7 +26,8 @@ class LockScreenScreenshotTest {
     @Test fun lockScreenAsksOnceAndOnTap() {
         var asked = 0
         composeRule.setContent { BillingTheme { LockScreen(onUnlock = { asked++ }, onLeave = {}) } }
-        composeRule.onNodeWithText("Modern Kallaa Petti is locked").assertIsDisplayed()
+        composeRule.onNodeWithText("FreeBills is locked").assertIsDisplayed()
+        composeRule.onNodeWithText("Unlock FreeBills with your fingerprint or phone screen lock to see your bills.").assertIsDisplayed()
         assertEquals(1, asked) // the prompt opens by itself
         composeRule.onNodeWithText("Unlock").performClick()
         assertEquals(2, asked)

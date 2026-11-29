@@ -27,6 +27,7 @@ import online.draran.billing.core.model.UserPreferences
 import online.draran.billing.ui.BillingApp
 import online.draran.billing.ui.LockScreen
 import online.draran.billing.ui.AppLock
+import online.draran.billing.notifications.FreeBillsMessagingService
 import online.draran.billing.ui.FreeBillsAuthFlow
 import com.google.firebase.auth.FirebaseAuth
 
@@ -51,11 +52,17 @@ class MainActivity : FragmentActivity() {
             // A real installed app has Firebase configured by google-services.json.
             val auth = remember { runCatching { FirebaseAuth.getInstance() }.getOrNull() }
             var signedIn by remember { mutableStateOf(auth == null || auth.currentUser != null) }
+            androidx.compose.runtime.LaunchedEffect(signedIn) {
+                if (signedIn) FreeBillsMessagingService.syncTokenIfSignedIn(this@MainActivity)
+            }
             DisposableEffect(auth) {
                 if (auth == null) {
                     onDispose { }
                 } else {
-                    val listener = FirebaseAuth.AuthStateListener { signedIn = it.currentUser != null }
+                    val listener = FirebaseAuth.AuthStateListener {
+                        signedIn = it.currentUser != null
+                        if (it.currentUser != null) FreeBillsMessagingService.syncTokenIfSignedIn(this@MainActivity)
+                    }
                     auth.addAuthStateListener(listener)
                     onDispose { auth.removeAuthStateListener(listener) }
                 }

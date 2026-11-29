@@ -17,11 +17,13 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -339,6 +341,14 @@ fun BillingApp(
             }
             composable<NavInvoiceDetail> { entry ->
                 val r = entry.toRoute<NavInvoiceDetail>()
+                val adContext = LocalContext.current
+                LaunchedEffect(r.id, r.saved) {
+                    if (r.saved) {
+                        (adContext as? android.app.Activity)?.let {
+                            FreeBillsInterstitialAds.showAfterSave(it, BuildConfig.DEBUG)
+                        }
+                    }
+                }
                 InvoiceDetailRoute(
                     invoiceId = r.id,
                     justSaved = r.saved,

@@ -34,7 +34,7 @@ import androidx.fragment.app.FragmentActivity
 import online.draran.billing.core.designsystem.icon.AppIcons
 import online.draran.billing.core.designsystem.theme.Spacing
 
-/** The phone's own fingerprint, face or screen lock (PIN, pattern, password) guards the app. */
+/** The phone's own fingerprint, face or screen lock (PIN, pattern, password) guards FreeBills. */
 object AppLock {
     private const val AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 
@@ -51,15 +51,15 @@ object AppLock {
             },
         )
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock Modern Kallaa Petti")
-            .setSubtitle("Use your fingerprint or phone screen lock")
+            .setTitle("FreeBills")
+            .setSubtitle("Unlock FreeBills with your fingerprint or phone screen lock")
             .setAllowedAuthenticators(AUTHENTICATORS)
             .build()
         prompt.authenticate(info)
     }
 }
 
-/** Covers the app until the owner unlocks it. Asks once on its own; the button asks again. */
+/** Covers FreeBills until the owner unlocks it. Asks once on its own; the button asks again. */
 @Composable
 fun LockScreen(onUnlock: () -> Unit, onLeave: () -> Unit) {
     LaunchedEffect(Unit) { onUnlock() }
@@ -77,10 +77,10 @@ fun LockScreen(onUnlock: () -> Unit, onLeave: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(Spacing.lg))
-            Text("Modern Kallaa Petti is locked", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text("FreeBills is locked", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Spacer(Modifier.height(Spacing.xs))
             Text(
-                "Unlock with your fingerprint or phone screen lock to see your bills.",
+                "Unlock FreeBills with your fingerprint or phone screen lock to see your bills.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

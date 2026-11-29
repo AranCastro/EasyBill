@@ -91,7 +91,7 @@ object FreeBillsSubscriptionManager {
         client.queryProductDetailsAsync(params) { result, details ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
                 _products.value = details.productDetailsList
-                _message.value = if (details.isEmpty()) {
+                _message.value = if (details.productDetailsList.isEmpty()) {
                     "Subscription products are not available in Google Play yet."
                 } else {
                     "Select a plan. All plans include the same ad-free features."

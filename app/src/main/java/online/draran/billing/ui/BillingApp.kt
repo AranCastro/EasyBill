@@ -37,6 +37,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import online.draran.billing.R
+import online.draran.billing.BuildConfig
 import online.draran.billing.ui.FreeBillsBannerAd
 import online.draran.billing.core.designsystem.component.AppFab
 import online.draran.billing.core.designsystem.icon.AppIcons

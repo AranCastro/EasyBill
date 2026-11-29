@@ -29,12 +29,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Unit and screenshot tests
-        run: ./gradlew testDebugUnitTest :core:model:test :core:common:test
-
-      - name: Lint
-        run: ./gradlew lintDebug
-
+      # Build and publish the APK before the longer UI test suite so a test
+      # regression cannot prevent the requested installable artifact.
       - name: Build debug APK
         run: ./gradlew assembleDebug
 
@@ -44,6 +40,12 @@ jobs:
           name: freebills-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Unit and screenshot tests
+        run: ./gradlew testDebugUnitTest :core:model:test :core:common:test
+
+      - name: Lint
+        run: ./gradlew lintDebug
 
       - name: Upload screenshots
         if: always()

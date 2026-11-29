@@ -30,6 +30,7 @@ object FreeBillsInterstitialAds {
 
     @Synchronized
     fun showAfterSave(activity: Activity, debug: Boolean) {
+        if (FreeBillsSubscriptionManager.isPremium.value) return
         if (!ready || activity.isFinishing || activity.isDestroyed) return
         successfulSaves += 1
         val now = SystemClock.elapsedRealtime()

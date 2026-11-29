@@ -57,6 +57,12 @@ dependencies {
     implementation(project(":feature:money"))
     implementation(project(":feature:reports"))
 
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
+
     implementation(libs.google.mobile.ads.nextgen)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

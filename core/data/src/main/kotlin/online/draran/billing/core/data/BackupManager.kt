@@ -144,7 +144,7 @@ class BackupManager @Inject constructor(
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     when (entry.name) {
-                        MANIFEST -> manifestOk = zip.readBytes().decodeToString().contains("Kallaa Petti")
+                        MANIFEST -> manifestOk = zip.readBytes().decodeToString().contains("FreeBills")
                         DB_ENTRY -> {
                             temp.outputStream().use { zip.copyTo(it) }
                             dbOk = true

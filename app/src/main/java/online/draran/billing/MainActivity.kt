@@ -69,7 +69,7 @@ class MainActivity : FragmentActivity() {
 
             BillingTheme(themeMode = preferences.themeMode, dynamicColor = preferences.dynamicColor) {
                 // The lock covers the app instead of replacing it, so a half-made bill is still there after unlocking
-                val locked = preferences.appLock && viewModel.unlocked == false && AppLock.canAuthenticate(this)
+                val locked = signedIn && preferences.appLock && viewModel.unlocked == false && AppLock.canAuthenticate(this)
                 if (ready != null) Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
                     if (signedIn) BillingApp(
                         onboarded = ready.onboarded,

@@ -332,7 +332,7 @@ private fun Header(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        TextButton(onClick = onSubscription) { Text("Remove ads", maxLines = 1) }
+        TextButton(onClick = onSubscription) { Text("Subscription", maxLines = 1) }
         // One tap to switch between light and dark
         IconButton(onClick = onToggleTheme) {
             Icon(

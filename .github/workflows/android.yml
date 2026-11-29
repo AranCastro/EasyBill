@@ -29,11 +29,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # The app's UI journey/screenshot tests still expect the pre-auth onboarding
-      # entry screen. Keep all other module unit tests in CI while that fixture is
-      # updated to sign in through the new Firebase auth flow.
-      - name: Unit tests (excluding legacy app UI journey suite)
-        run: ./gradlew testDebugUnitTest -x :app:testDebugUnitTest :core:model:test :core:common:test
+      - name: Unit and screenshot tests
+        run: ./gradlew testDebugUnitTest :core:model:test :core:common:test
 
       - name: Lint
         run: ./gradlew lintDebug

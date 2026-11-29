@@ -36,6 +36,9 @@ object FreeBillsSubscriptionManager {
     private val _isPremium = MutableStateFlow(false)
     val isPremium: StateFlow<Boolean> = _isPremium.asStateFlow()
 
+    private val _entitlementLoaded = MutableStateFlow(false)
+    val entitlementLoaded: StateFlow<Boolean> = _entitlementLoaded.asStateFlow()
+
     private val _products = MutableStateFlow<List<ProductDetails>>(emptyList())
     val products: StateFlow<List<ProductDetails>> = _products.asStateFlow()
 
@@ -99,7 +102,12 @@ object FreeBillsSubscriptionManager {
         }
         val query = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
         client.queryPurchasesAsync(query) { result, purchases ->
-            if (result.responseCode == BillingClient.BillingResponseCode.OK) processPurchases(purchases)
+            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                processPurchases(purchases)
+                _entitlementLoaded.value = true
+            } else {
+                _message.value = result.debugMessage
+            }
         }
     }
 

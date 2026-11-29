@@ -23,6 +23,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,6 +57,7 @@ import online.draran.billing.core.designsystem.theme.BillingTheme
 import online.draran.billing.core.designsystem.theme.Spacing
 import online.draran.billing.core.model.ThemeMode
 import online.draran.billing.core.model.UserPreferences
+import com.google.firebase.auth.FirebaseAuth
 
 @Composable
 fun SettingsRoute(
@@ -105,6 +108,7 @@ fun SettingsScreen(
     onBackup: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
+    var showSignOutDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -217,7 +221,35 @@ fun SettingsScreen(
                 }
             }
 
+            item { SectionLabel("Account") }
+            item {
+                val signedInEmail = FirebaseAuth.getInstance().currentUser?.email.orEmpty()
+                SurfaceCard {
+                    ListRow(
+                        title = "Sign out",
+                        subtitle = if (signedInEmail.isBlank()) "Sign out of this account" else signedInEmail,
+                        icon = AppIcons.Lock,
+                        onClick = { showSignOutDialog = true },
+                    )
+                }
+            }
         }
+    }
+    if (showSignOutDialog) {
+        AlertDialog(
+            onDismissRequest = { showSignOutDialog = false },
+            title = { Text("Sign out?") },
+            text = { Text("You will need to log in again to access FreeBills.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSignOutDialog = false
+                    FirebaseAuth.getInstance().signOut()
+                }) { Text("Sign out") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutDialog = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 

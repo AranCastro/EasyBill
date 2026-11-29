@@ -223,7 +223,7 @@ fun SettingsScreen(
 
             item { SectionLabel("Account") }
             item {
-                val signedInEmail = FirebaseAuth.getInstance().currentUser?.email.orEmpty()
+                val signedInEmail = runCatching { FirebaseAuth.getInstance().currentUser?.email.orEmpty() }.getOrDefault("")
                 SurfaceCard {
                     ListRow(
                         title = "Sign out",
@@ -243,7 +243,7 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showSignOutDialog = false
-                    FirebaseAuth.getInstance().signOut()
+                    runCatching { FirebaseAuth.getInstance().signOut() }
                 }) { Text("Sign out") }
             },
             dismissButton = {

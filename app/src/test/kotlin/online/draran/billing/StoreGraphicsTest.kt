@@ -23,6 +23,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import kotlinx.coroutines.runBlocking
 import online.draran.billing.core.data.BusinessRepository
+import online.draran.billing.core.database.BillingDatabase
 import online.draran.billing.core.data.CapitalRepository
 import online.draran.billing.core.data.ExpenseRepository
 import online.draran.billing.core.data.InvoiceRepository
@@ -58,6 +59,7 @@ class StoreScreenshotsTest {
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
 
     @Inject lateinit var business: BusinessRepository
+    @Inject lateinit var db: BillingDatabase
     @Inject lateinit var items: ItemRepository
     @Inject lateinit var parties: PartyRepository
     @Inject lateinit var invoices: InvoiceRepository
@@ -99,15 +101,14 @@ class StoreScreenshotsTest {
     }
 
     @Test fun storeScreens() {
-        // Other app journey tests may have left an onboarded shop in the shared
-        // Robolectric sandbox. Reset the business profile before capturing onboarding.
-        runBlocking { business.save(online.draran.billing.core.model.Business()) }
-        waitForText("Start billing")
+        // The Robolectric app database is shared with journey tests. Reset it so
+        // the store screenshots always contain the same demo data.
         runBlocking {
+            db.clearAllTables()
             business.save(
-                business.get().copy(
+                online.draran.billing.core.model.Business().copy(
                     name = "Sharma Stores", phone = "9840012345", upiId = "sharmastore@okaxis", gstEnabled = true,
-                    gstin = "33AAPFU0939F1Z2", address = "12, Gandhi Road, T. Nagar\nChennai 600017", onboarded = true,
+                    gstin = "33AAPFU0939F1Z2", address = "12, Gandhi Road, T. Nagar\\nChennai 600017", onboarded = true,
                 ),
             )
         }

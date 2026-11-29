@@ -43,7 +43,7 @@ class BackupManager @Inject constructor(
     private val autoDir: File get() = File(context.filesDir, "backups").apply { mkdirs() }
 
     fun suggestedFileName(): String =
-        "kallaa-petti-backup-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")) + ".zip"
+        "freebills-backup-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")) + ".zip"
 
     suspend fun exportTo(uri: Uri) = withContext(Dispatchers.IO) {
         context.contentResolver.openOutputStream(uri)?.use { write(it) } ?: error("Could not open the selected file. Choose it again.")
@@ -107,7 +107,7 @@ class BackupManager @Inject constructor(
     private fun writeZip(out: OutputStream, dbFile: File, walFile: File?) {
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry(MANIFEST))
-            zip.write("app=Modern Kallaa Petti\nschema=${BillingDatabase.VERSION}\ncreated=${System.currentTimeMillis()}\n".toByteArray())
+            zip.write("app=FreeBills\nschema=${BillingDatabase.VERSION}\ncreated=${System.currentTimeMillis()}\n".toByteArray())
             zip.closeEntry()
             zip.putNextEntry(ZipEntry(DB_ENTRY))
             dbFile.inputStream().use { it.copyTo(zip) }
@@ -158,7 +158,7 @@ class BackupManager @Inject constructor(
                     }
                 }
             }
-            if (!manifestOk || !dbOk) error("This is not a Modern Kallaa Petti backup file")
+            if (!manifestOk || !dbOk) error("This is not a FreeBills backup file")
             checkDatabase(temp)
 
             val dbFile = context.getDatabasePath(BillingDatabase.NAME)
@@ -239,21 +239,21 @@ class BackupManager @Inject constructor(
             // Read-write on this throwaway copy: the integrity check of the search index (FTS) needs to write
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
         } catch (e: Exception) {
-            error("This is not a Modern Kallaa Petti backup file")
+            error("This is not a FreeBills backup file")
         }
         try {
             val integrity = sqlite.rawQuery("PRAGMA integrity_check", null).use { if (it.moveToFirst()) it.getString(0) else "" }
             check(integrity == "ok") { "The backup file is damaged" }
             check(sqlite.version <= BillingDatabase.VERSION) { "This backup was made by a newer version of the app. Update the app, then restore it." }
             val hasBusiness = sqlite.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'business'", null).use { it.moveToFirst() }
-            check(sqlite.version >= 1 && hasBusiness) { "This is not a Modern Kallaa Petti backup file" }
+            check(sqlite.version >= 1 && hasBusiness) { "This is not a FreeBills backup file" }
             // Fold a log from the backup into the main file: only the main file is moved into place
             sqlite.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
         } catch (e: IllegalStateException) {
             throw e
         } catch (e: Exception) {
             // Not a database at all ("file is not a database"): give the same plain message
-            error("This is not a Modern Kallaa Petti backup file")
+            error("This is not a FreeBills backup file")
         } finally {
             sqlite.close()
         }

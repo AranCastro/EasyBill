@@ -23,6 +23,7 @@ robolectric = "4.17"
 roborazzi = "1.76.0"
 androidxTestExtJunit = "1.3.0"
 gmaNextGen = "1.7.0"
+googleServices = "4.4.4"
 
 [libraries]
 google-mobile-ads-nextgen = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "gmaNextGen" }
@@ -71,3 +72,4 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 room = { id = "androidx.room", version.ref = "room" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }

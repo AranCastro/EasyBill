@@ -53,6 +53,10 @@ class MainViewModel @Inject constructor(
     var cloudReady by mutableStateOf(false)
         private set
 
+    fun resetCloudBackup() {
+        cloudReady = false
+    }
+
     fun prepareCloudBackup() {
         if (cloudReady) return
         viewModelScope.launch {

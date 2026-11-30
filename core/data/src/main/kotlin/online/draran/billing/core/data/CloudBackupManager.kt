@@ -41,9 +41,10 @@ class CloudBackupManager @Inject constructor(
                     404 -> {
                         if (!runCatching { businessRepository.get().onboarded }.getOrDefault(false)) return@withContext true
                         val backup = makeBackup()
-                        if (!upload(latestUrl, backup, token)) return@withContext false
-                        uploadDailyIfMissing(uid, backup, token)
-                        true
+                        val uploaded = upload(latestUrl, backup, token)
+                        if (uploaded) uploadDailyIfMissing(uid, backup, token)
+                        backup.delete()
+                        uploaded
                     }
                     in 200..299 -> {
                         val remoteStamp = head.connection.getHeaderFieldDate("Last-Modified", 0L)

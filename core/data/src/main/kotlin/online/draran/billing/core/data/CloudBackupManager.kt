@@ -54,7 +54,7 @@ class CloudBackupManager @Inject constructor(
                             } else {
                                 backupManager.clearLocalData()
                             }
-                            prefs.edit().putString("owner_uid", uid).apply()
+                            prefs.edit().putString("owner_uid", uid).commit()
                             restartAfterRestore()
                             true
                         } else if (!runCatching { businessRepository.get().onboarded }.getOrDefault(false)) {

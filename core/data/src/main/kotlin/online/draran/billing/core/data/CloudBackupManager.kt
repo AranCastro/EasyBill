@@ -49,25 +49,35 @@ class CloudBackupManager @Inject constructor(
                     }
                     in 200..299 -> {
                         val remoteStamp = head.connection.getHeaderFieldDate("Last-Modified", 0L)
-                        if (localStamp > 0L && remoteStamp > 0L && localStamp > remoteStamp + 2_000L &&
-                            runCatching { businessRepository.get().onboarded }.getOrDefault(false)
-                        ) {
-                            val backup = makeBackup()
-                            val uploaded = upload(latestUrl, backup, token)
-                            if (uploaded) uploadDailyIfMissing(uid, backup, token)
-                            backup.delete()
-                            uploaded
-                        } else {
-                            val downloaded = download(latestUrl, token) ?: return@withContext false
-                            try {
-                                backupManager.restoreFromFile(downloaded)
-                                uploadDailyIfMissing(uid, downloaded, token)
-                                restartAfterRestore()
+                        val onboarded = runCatching { businessRepository.get().onboarded }.getOrDefault(false)
+                        val localIsNewer = localStamp > 0L && localStamp > remoteStamp + 2_000L
+                        val remoteIsNewer = !onboarded || (remoteStamp > 0L && remoteStamp > localStamp + 2_000L)
+                        when {
+                            localIsNewer && onboarded -> {
+                                val backup = makeBackup()
+                                val uploaded = upload(latestUrl, backup, token)
+                                if (uploaded) uploadDailyIfMissing(uid, backup, token)
+                                backup.delete()
+                                uploaded
+                            }
+                            remoteIsNewer -> {
+                                val downloaded = download(latestUrl, token) ?: return@withContext false
+                                try {
+                                    backupManager.restoreFromFile(downloaded)
+                                    uploadDailyIfMissing(uid, downloaded, token)
+                                    restartAfterRestore()
+                                    true
+                                } catch (_: Exception) {
+                                    false
+                                } finally {
+                                    downloaded.delete()
+                                }
+                            }
+                            else -> {
+                                val backup = makeBackup()
+                                uploadDailyIfMissing(uid, backup, token)
+                                backup.delete()
                                 true
-                            } catch (_: Exception) {
-                                false
-                            } finally {
-                                downloaded.delete()
                             }
                         }
                     }

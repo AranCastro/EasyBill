@@ -108,10 +108,8 @@ class CloudBackupManager @Inject constructor(
             connection.responseCode in 200..299
         } finally {
             connection.disconnect()
-            file.delete()
         }
     } catch (_: Exception) {
-        file.delete()
         false
     }
 

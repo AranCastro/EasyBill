@@ -18,8 +18,8 @@
     <string name="settings_printer">Printer</string>
     <string name="settings_printer_summary">Bluetooth thermal printer, paper size</string>
     <string name="settings_data">Data</string>
-    <string name="settings_backup">Backup and restore</string>
-    <string name="settings_backup_summary">Daily copy on this phone, backup to Google Drive</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_summary">Automatic secure cloud backup and restore</string>
     <string name="settings_security">Security</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_summary">Ask for your fingerprint, face or screen lock when the app opens and after it has been away for a minute</string>

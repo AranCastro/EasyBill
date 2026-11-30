@@ -67,6 +67,8 @@ class MainActivity : FragmentActivity() {
                             .putBoolean("notification_prompted", true).apply()
                         requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
                     }
+                } else if (!isHiltTestApplication) {
+                    viewModel.resetCloudBackup()
                 }
             }
             DisposableEffect(auth) {

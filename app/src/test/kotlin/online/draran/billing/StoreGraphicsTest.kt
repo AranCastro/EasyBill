@@ -113,6 +113,10 @@ class StoreScreenshotsTest {
                 ),
             )
         }
+        // MainActivity may have created its ViewModel before the demo business was seeded.
+        // Recreate it after the database write so onboarding state is read from the seeded DB.
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
         waitForText("Today's sales")
         runBlocking(Dispatchers.IO) {
             val today = LocalDate.now()

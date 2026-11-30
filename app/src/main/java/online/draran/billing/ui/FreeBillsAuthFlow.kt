@@ -1,6 +1,7 @@
 package online.draran.billing.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -63,8 +65,15 @@ fun FreeBillsAuthFlow(onAuthenticated: () -> Unit) {
             Spacer(Modifier.height(20.dp))
             when (page) {
                 AuthPage.WELCOME -> {
-                    Box(Modifier.size(104.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(30.dp)), contentAlignment = Alignment.Center) {
-                        Text("₹", style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                    Box(
+                        Modifier.size(116.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(32.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = painterResource(online.draran.billing.R.drawable.ic_launcher_foreground),
+                            contentDescription = "FreeBills app icon",
+                            modifier = Modifier.size(108.dp),
+                        )
                     }
                     Text("FreeBills", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                     Text("Simple Billing. Smarter Business.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

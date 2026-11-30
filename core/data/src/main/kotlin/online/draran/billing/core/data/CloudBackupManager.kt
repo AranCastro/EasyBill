@@ -89,7 +89,7 @@ class CloudBackupManager @Inject constructor(
         val url = objectUrl(path)
         val head = request("HEAD", url, token)
         try {
-            if (head.code == 404) upload(url, source, token)
+            if (head.code == 404 || head.code == 400) upload(url, source, token)
         } finally {
             head.connection.disconnect()
         }

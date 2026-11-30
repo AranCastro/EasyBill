@@ -1,6 +1,7 @@
 package online.draran.billing.core.data
 
 import android.content.Context
+import android.content.Intent
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -61,6 +62,7 @@ class CloudBackupManager @Inject constructor(
                             try {
                                 backupManager.restoreFromFile(downloaded)
                                 uploadDailyIfMissing(uid, downloaded, token)
+                                restartAfterRestore()
                                 true
                             } catch (_: Exception) {
                                 false
@@ -137,6 +139,14 @@ class CloudBackupManager @Inject constructor(
             file.delete()
             null
         }
+    }
+
+    /** Room is deliberately closed during an atomic restore; restart so every singleton reopens the restored database. */
+    private fun restartAfterRestore() {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        context.startActivity(launch)
+        android.os.Process.killProcess(android.os.Process.myPid())
     }
 
     private data class HeadResponse(val code: Int, val connection: HttpURLConnection)

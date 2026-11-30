@@ -54,6 +54,17 @@ class BackupManager @Inject constructor(
         context.contentResolver.openInputStream(uri)?.use { restore(it) } ?: error("Could not open the selected file. Choose it again.")
     }
 
+    /** Creates a complete database + branding ZIP for authenticated cloud transfer. */
+    suspend fun exportToFile(file: File) = withContext(Dispatchers.IO) {
+        file.parentFile?.mkdirs()
+        file.outputStream().use { write(it) }
+    }
+
+    /** Restores a previously downloaded cloud ZIP using the same staging and integrity checks as manual restore. */
+    suspend fun restoreFromFile(file: File) = withContext(Dispatchers.IO) {
+        file.inputStream().use { restore(it) }
+    }
+
     suspend fun restoreAuto(file: File) = withContext(Dispatchers.IO) { file.inputStream().use { restore(it) } }
 
     /** Copies kept in app storage, newest first: daily copies and the copies taken just before a restore. */

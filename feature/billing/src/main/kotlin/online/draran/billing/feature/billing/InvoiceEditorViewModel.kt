@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import android.os.Bundle
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import org.json.JSONArray
@@ -22,6 +24,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import online.draran.billing.core.data.BrandingManager
 import online.draran.billing.core.data.CloudBackupManager
+import online.draran.billing.core.print.InvoicePdf
+import online.draran.billing.core.print.Sharing
 import online.draran.billing.core.data.BusinessRepository
 import online.draran.billing.core.data.CASH_CUSTOMER
 import online.draran.billing.core.data.InvoiceDraft
@@ -65,6 +69,7 @@ class InvoiceEditorViewModel @Inject constructor(
     private val businessRepository: BusinessRepository,
     private val branding: BrandingManager,
     private val cloudBackupManager: CloudBackupManager,
+    @ApplicationContext private val appContext: Context,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -397,6 +402,16 @@ class InvoiceEditorViewModel @Inject constructor(
                         gstEnabled = editGst, roundOff = editRound, billColor = billColor,
                     ),
                 )
+                // Generate and persist the PDF alongside the committed invoice so it is included in cloud backups.
+                runCatching {
+                    val savedInvoice = invoices.get(id) ?: error("Saved invoice could not be reloaded")
+                    withContext(Dispatchers.IO) {
+                        val pdfDir = java.io.File(appContext.filesDir, "invoice-pdfs").apply { mkdirs() }
+                        val pdfFile = java.io.File(pdfDir, Sharing.safeName("${savedInvoice.type.shortTitle}_${savedInvoice.number}") + ".pdf")
+                        val b = business.value
+                        InvoicePdf(appContext, savedInvoice, b.withBillColor(savedInvoice.billColor), branding.logo(b.logoFile), branding.signature(b.signatureFile)).writeTo(pdfFile)
+                    }
+                }
                 // Stays "saving" after success, so a second tap cannot save a copy; reset() or a new editor clears it
                 onSaved(id)
                 // A committed invoice is synced in the background; offline failures are retried by the hourly sync.

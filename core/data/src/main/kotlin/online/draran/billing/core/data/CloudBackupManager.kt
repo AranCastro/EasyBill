@@ -26,6 +26,7 @@ class CloudBackupManager @Inject constructor(
     private val businessRepository: BusinessRepository,
 ) {
     private val mutex = Mutex()
+    private val prefs = context.getSharedPreferences("freebills_cloud_backup", Context.MODE_PRIVATE)
 
     suspend fun sync(): Boolean = mutex.withLock {
         withContext(Dispatchers.IO) {

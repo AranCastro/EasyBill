@@ -134,6 +134,12 @@ class BackupManager @Inject constructor(
                 f.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
             }
+            // Persisted invoice PDFs are part of the account backup, not the temporary share cache.
+            File(context.filesDir, PDF_DIR).listFiles()?.filter { it.isFile && it.extension.equals("pdf", true) }?.forEach { f ->
+                zip.putNextEntry(ZipEntry(PDF_PREFIX + f.name))
+                f.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
         }
     }
 
@@ -150,6 +156,7 @@ class BackupManager @Inject constructor(
         var manifestOk = false
         var dbOk = false
         val branding = mutableMapOf<String, ByteArray>()
+        val pdfs = mutableMapOf<String, ByteArray>()
         try {
             ZipInputStream(input.buffered()).use { zip ->
                 while (true) {
@@ -162,9 +169,15 @@ class BackupManager @Inject constructor(
                         }
                         // Recent changes not yet folded into the main file; SQLite reads them on open
                         WAL_ENTRY -> File(temp.path + "-wal").outputStream().use { zip.copyTo(it) }
-                        else -> if (entry.name.startsWith(BRANDING_PREFIX)) {
-                            val name = File(entry.name).name // never trust paths inside a zip
-                            if (name == BrandingManager.LOGO || name == BrandingManager.SIGNATURE) branding[name] = zip.readBytes()
+                        else -> when {
+                            entry.name.startsWith(BRANDING_PREFIX) -> {
+                                val name = File(entry.name).name
+                                if (name == BrandingManager.LOGO || name == BrandingManager.SIGNATURE) branding[name] = zip.readBytes()
+                            }
+                            entry.name.startsWith(PDF_PREFIX) -> {
+                                val name = File(entry.name).name
+                                if (name.endsWith(".pdf", ignoreCase = true)) pdfs[name] = zip.readBytes()
+                            }
                         }
                     }
                 }
@@ -209,7 +222,7 @@ class BackupManager @Inject constructor(
                 staged.delete()
             }
 
-            // Images come last and cannot fail the restore: the database is already replaced
+            // Branding and generated invoice PDFs are restored after the database swap.
             runCatching {
                 val brandingDir = File(context.filesDir, BrandingManager.DIR)
                 val fresh = File(context.filesDir, BrandingManager.DIR + ".new").apply { deleteRecursively(); mkdirs() }
@@ -218,6 +231,17 @@ class BackupManager @Inject constructor(
                 if (!fresh.renameTo(brandingDir)) {
                     brandingDir.mkdirs()
                     fresh.listFiles()?.forEach { it.copyTo(File(brandingDir, it.name), overwrite = true) }
+                    fresh.deleteRecursively()
+                }
+            }
+            if (pdfs.isNotEmpty()) runCatching {
+                val pdfDir = File(context.filesDir, PDF_DIR)
+                val fresh = File(context.filesDir, PDF_DIR + ".new").apply { deleteRecursively(); mkdirs() }
+                pdfs.forEach { (name, bytes) -> File(fresh, name).writeBytes(bytes) }
+                pdfDir.deleteRecursively()
+                if (!fresh.renameTo(pdfDir)) {
+                    pdfDir.mkdirs()
+                    fresh.listFiles()?.forEach { it.copyTo(File(pdfDir, it.name), overwrite = true) }
                     fresh.deleteRecursively()
                 }
             }
@@ -277,6 +301,8 @@ class BackupManager @Inject constructor(
         private const val WAL_ENTRY = "database.db-wal"
         private const val BEFORE_RESTORE = "before-restore-"
         private const val BRANDING_PREFIX = "branding/"
+        private const val PDF_DIR = "invoice-pdfs"
+        private const val PDF_PREFIX = "pdfs/"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
         const val KEEP = 7
     }

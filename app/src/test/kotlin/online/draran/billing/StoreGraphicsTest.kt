@@ -21,6 +21,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import online.draran.billing.core.data.BusinessRepository
 import online.draran.billing.core.database.BillingDatabase
@@ -103,7 +104,7 @@ class StoreScreenshotsTest {
     @Test fun storeScreens() {
         // The Robolectric app database is shared with journey tests. Reset it so
         // the store screenshots always contain the same demo data.
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             db.clearAllTables()
             business.save(
                 online.draran.billing.core.model.Business().copy(
@@ -113,7 +114,7 @@ class StoreScreenshotsTest {
             )
         }
         waitForText("Today's sales")
-        runBlocking {
+        runBlocking(Dispatchers.IO) {
             val today = LocalDate.now()
             cash.saveSetup(CashSetup(today.minusDays(130), Money.rupees(15_000), Money.rupees(40_000)))
             seedDemoShop(items, parties, invoices, payments, expenses)

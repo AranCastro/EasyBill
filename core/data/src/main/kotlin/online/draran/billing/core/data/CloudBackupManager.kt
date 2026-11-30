@@ -52,9 +52,10 @@ class CloudBackupManager @Inject constructor(
                             runCatching { businessRepository.get().onboarded }.getOrDefault(false)
                         ) {
                             val backup = makeBackup()
-                            if (!upload(latestUrl, backup, token)) return@withContext false
-                            uploadDailyIfMissing(uid, backup, token)
-                            true
+                            val uploaded = upload(latestUrl, backup, token)
+                            if (uploaded) uploadDailyIfMissing(uid, backup, token)
+                            backup.delete()
+                            uploaded
                         } else {
                             val downloaded = download(latestUrl, token) ?: return@withContext false
                             try {

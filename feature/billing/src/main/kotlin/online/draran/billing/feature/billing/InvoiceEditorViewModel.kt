@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import online.draran.billing.core.data.BrandingManager
+import online.draran.billing.core.data.CloudBackupManager
 import online.draran.billing.core.data.BusinessRepository
 import online.draran.billing.core.data.CASH_CUSTOMER
 import online.draran.billing.core.data.InvoiceDraft
@@ -63,6 +64,7 @@ class InvoiceEditorViewModel @Inject constructor(
     private val parties: PartyRepository,
     private val businessRepository: BusinessRepository,
     private val branding: BrandingManager,
+    private val cloudBackupManager: CloudBackupManager,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -397,6 +399,8 @@ class InvoiceEditorViewModel @Inject constructor(
                 )
                 // Stays "saving" after success, so a second tap cannot save a copy; reset() or a new editor clears it
                 onSaved(id)
+                // A committed invoice is synced in the background; offline failures are retried by the hourly sync.
+                viewModelScope.launch { runCatching { cloudBackupManager.sync() } }
             } catch (e: Exception) {
                 error = e.userMessage("Could not save. Try again.")
                 saving = false

@@ -55,6 +55,7 @@ class MainActivity : FragmentActivity() {
             var signedIn by remember { mutableStateOf(isHiltTestApplication || auth?.currentUser != null) }
             androidx.compose.runtime.LaunchedEffect(signedIn) {
                 if (signedIn && !isHiltTestApplication) {
+                    viewModel.prepareCloudBackup()
                     FreeBillsMessagingService.syncTokenIfSignedIn(this@MainActivity)
                     if (
                         auth != null &&
@@ -103,13 +104,16 @@ class MainActivity : FragmentActivity() {
                             "FreeBills could not connect to Firebase. Check the app configuration and try again.",
                             color = androidx.compose.material3.MaterialTheme.colorScheme.error,
                         )
-                        signedIn -> BillingApp(
+                        signedIn && (isHiltTestApplication || viewModel.cloudReady) -> BillingApp(
                             onboarded = ready.onboarded,
                             businessType = ready.businessType,
                             isDarkTheme = dark,
                             onToggleTheme = { viewModel.setThemeMode(if (dark) ThemeMode.LIGHT else ThemeMode.DARK) },
                             versionName = BuildConfig.VERSION_NAME,
                         )
+                        signedIn -> Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            androidx.compose.material3.CircularProgressIndicator()
+                        }
                         else -> FreeBillsAuthFlow(onAuthenticated = { signedIn = auth?.currentUser != null })
                     }
                 }

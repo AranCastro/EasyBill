@@ -23,6 +23,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import online.draran.billing.core.data.BusinessRepository
 import online.draran.billing.core.database.BillingDatabase
 import online.draran.billing.core.data.CapitalRepository
@@ -115,9 +116,17 @@ class StoreScreenshotsTest {
         }
         // MainActivity may have created its ViewModel before the demo business was seeded.
         // Recreate it after the database write so onboarding state is read from the seeded DB.
+        // Wait for Room's observable query to publish the committed business row before
+        // starting a fresh Activity/ViewModel; otherwise the first frame can still route to onboarding.
+        runBlocking(Dispatchers.IO) { business.business.first { it.onboarded && it.name == "Sharma Stores" } }
         compose.activityRule.scenario.recreate()
         compose.waitForIdle()
-        waitForText("Today's sales")
+        try {
+            waitForText("Today's sales", timeout = 30_000)
+        } catch (failure: Throwable) {
+            compose.onRoot().printToLog("STORE_SCREEN_START_FAILURE")
+            throw failure
+        }
         runBlocking(Dispatchers.IO) {
             val today = LocalDate.now()
             cash.saveSetup(CashSetup(today.minusDays(130), Money.rupees(15_000), Money.rupees(40_000)))

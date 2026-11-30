@@ -52,17 +52,27 @@ class MainViewModel @Inject constructor(
     /** True after the first account-scoped cloud restore/upload attempt has completed. */
     var cloudReady by mutableStateOf(false)
         private set
+    var cloudSyncFailed by mutableStateOf(false)
+        private set
 
     fun resetCloudBackup() {
         cloudReady = false
+        cloudSyncFailed = false
     }
 
     fun prepareCloudBackup() {
-        if (cloudReady) return
+        if (cloudReady || cloudSyncFailed) return
         viewModelScope.launch {
-            runCatching { cloudBackupManager.sync() }
-            cloudReady = true
+            val ok = runCatching { cloudBackupManager.sync() }.getOrDefault(false)
+            cloudReady = ok
+            cloudSyncFailed = !ok
         }
+    }
+
+    fun retryCloudBackup() {
+        cloudSyncFailed = false
+        cloudReady = false
+        prepareCloudBackup()
     }
 
     fun unlock() {

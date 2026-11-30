@@ -53,6 +53,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import online.draran.billing.core.data.BackupManager
+import online.draran.billing.core.data.CloudBackupManager
 import online.draran.billing.core.data.BusinessRepository
 import online.draran.billing.core.designsystem.component.AppTopBar
 import online.draran.billing.core.designsystem.component.ConfirmDialog
@@ -73,6 +74,7 @@ import javax.inject.Inject
 class BusinessSettingsViewModel @Inject constructor(
     private val repository: BusinessRepository,
     val backup: BackupManager,
+    private val cloudBackup: CloudBackupManager,
     @dagger.hilt.android.qualifiers.ApplicationContext private val app: Context,
 ) : ViewModel() {
     /** True while a backup or restore runs: the buttons are off and Back is blocked. */
@@ -86,6 +88,16 @@ class BusinessSettingsViewModel @Inject constructor(
     fun saveCopy() = backupTask { backup.saveCopy(); "Copy saved" }
     fun importBackup(uri: android.net.Uri) = restoreTask { backup.importFrom(uri) }
     fun restoreCopy(file: File) = restoreTask { backup.restoreAuto(file) }
+
+    fun syncCloudBackup() {
+        if (backupBusy) return
+        backupBusy = true
+        viewModelScope.launch {
+            val ok = runCatching { cloudBackup.sync() }.getOrDefault(false)
+            backupMessage = if (ok) "Cloud backup is up to date" else "Cloud backup could not sync. Check your internet connection and try again."
+            backupBusy = false
+        }
+    }
 
     // Run in the view model and shielded from cancellation: leaving the screen, turning the phone or pressing Back
     // must never cut a backup or a restore in half.
@@ -334,90 +346,44 @@ fun PrinterSettingsRoute(onBack: () -> Unit, viewModel: BusinessSettingsViewMode
 
 @Composable
 fun BackupRoute(onBack: () -> Unit, viewModel: BusinessSettingsViewModel = hiltViewModel()) {
-    val context = LocalContext.current
-    val backup = viewModel.backup
-    val last by backup.lastBackup.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var pendingRestore by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var autoFiles by remember { mutableStateOf(backup.autoBackups()) }
     val busy = viewModel.backupBusy
-    val ext = BillingTheme.extendedColors
-    // The list of copies changes after every backup or restore
-    LaunchedEffect(busy) { if (!busy) autoFiles = backup.autoBackups() }
-    // No leaving the screen halfway through
-    androidx.activity.compose.BackHandler(enabled = busy) {}
-
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) viewModel.exportBackup(uri)
+    LaunchedEffect(viewModel.backupMessage) {
+        viewModel.backupMessage?.let { snackbar.showSnackbar(it); viewModel.backupMessage = null }
     }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) pendingRestore = { viewModel.importBackup(uri) }
-    }
-    LaunchedEffect(viewModel.backupMessage) { viewModel.backupMessage?.let { snackbar.showSnackbar(it); viewModel.backupMessage = null } }
-
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = { AppTopBar("Backup and restore", onBack = onBack) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg, vertical = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            if (busy) {
-                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text("Please wait. Do not close the app.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            SectionCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (last != null) AppIcons.CloudCheck else AppIcons.CloudSlash, null, tint = if (last != null) ext.received else ext.due)
-                    Spacer(Modifier.width(Spacing.md))
-                    Column {
-                        Text(if (last != null) "Last backup" else "No backup yet", style = MaterialTheme.typography.titleSmall)
-                        Text(last?.let { DateUtils.getRelativeTimeSpanString(it).toString() } ?: "Your data lives only on this phone. Back it up regularly.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            SectionCard(title = "Back up") {
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = { AppTopBar("Backup", onBack = onBack) },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            SectionCard(title = "Cloud backup") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text("Save the backup file to Google Drive (free) or to Downloads, then copy it to a pen drive. The file is not password protected, so keep it somewhere private.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { exportLauncher.launch(backup.suggestedFileName()) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Icon(AppIcons.Upload, null); Spacer(Modifier.width(8.dp)); Text("Back up now")
+                    Text(
+                        "FreeBills automatically backs up your business profile, invoices, customers, items, payments, generated PDFs, logo and signature to your secure account cloud.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "Backup runs after invoice saves, periodically, and when you sign in. On another phone or after reinstalling, sign in with the same account to restore your data.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Button(
+                        onClick = { viewModel.syncCloudBackup() },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Icon(AppIcons.CloudCheck, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (busy) "Syncing…" else "Sync now")
                     }
-                }
-            }
-            SectionCard(title = "Restore") {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text("Replaces all data on this phone with the backup. Use this on a new phone too.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Icon(AppIcons.Download, null); Spacer(Modifier.width(8.dp)); Text("Restore from file")
-                    }
-                }
-            }
-            SectionCard(title = "Automatic daily copies") {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    Text("A copy is saved inside the app once a day (last ${BackupManager.KEEP} kept), and another just before any restore. It protects against mistakes, not against losing the phone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (autoFiles.isEmpty()) Text("No automatic copies yet.", style = MaterialTheme.typography.bodyMedium)
-                    autoFiles.forEach { f: File ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(DateUtils.formatDateTime(context, f.lastModified(), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME), style = MaterialTheme.typography.bodyMedium)
-                                Text(
-                                    (if (backup.isBeforeRestore(f)) "Before restore · " else "") + "${f.length() / 1024} KB",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            OutlinedButton(onClick = { pendingRestore = { viewModel.restoreCopy(f) } }, enabled = !busy) { Text("Restore") }
-                        }
-                    }
-                    OutlinedButton(onClick = { viewModel.saveCopy() }, enabled = !busy) { Text("Save a copy now") }
                 }
             }
         }
-    }
-    pendingRestore?.let { action ->
-        ConfirmDialog(
-            "Restore this backup?",
-            "All current bills, items and parties on this phone will be replaced. The app will restart.",
-            "Restore",
-            onConfirm = action,
-            onDismiss = { pendingRestore = null },
-            destructive = true,
-        )
     }
 }
 

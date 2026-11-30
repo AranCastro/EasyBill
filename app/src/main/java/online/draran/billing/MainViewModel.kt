@@ -31,6 +31,7 @@ class MainViewModel @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
     businessRepository: BusinessRepository,
     backupManager: BackupManager,
+    private val cloudBackupManager: online.draran.billing.core.data.CloudBackupManager,
     allocator: online.draran.billing.core.data.Allocator,
 ) : ViewModel() {
 
@@ -47,6 +48,18 @@ class MainViewModel @Inject constructor(
 
     /** When the app last went to the background (elapsed realtime), or 0. */
     var backgroundAt = 0L
+
+    /** True after the first account-scoped cloud restore/upload attempt has completed. */
+    var cloudReady by mutableStateOf(false)
+        private set
+
+    fun prepareCloudBackup() {
+        if (cloudReady) return
+        viewModelScope.launch {
+            runCatching { cloudBackupManager.sync() }
+            cloudReady = true
+        }
+    }
 
     fun unlock() {
         unlocked = true
@@ -68,7 +81,10 @@ class MainViewModel @Inject constructor(
         // the app open all day and never restart it; the check is cheap when not due.
         viewModelScope.launch {
             while (true) {
-                if (businessRepository.get().onboarded) runCatching { backupManager.autoBackupIfDue() }
+                if (businessRepository.get().onboarded) {
+                    runCatching { backupManager.autoBackupIfDue() }
+                    runCatching { cloudBackupManager.sync() }
+                }
                 delay(BACKUP_CHECK_MS)
             }
         }

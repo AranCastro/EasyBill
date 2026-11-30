@@ -67,7 +67,8 @@ class CloudBackupManager @Inject constructor(
                                     uploadDailyIfMissing(uid, downloaded, token)
                                     restartAfterRestore()
                                     true
-                                } catch (_: Exception) {
+                                } catch (error: Exception) {
+                                    if ((error as? RestoreFailedException)?.needsRestart == true) restartAfterRestore()
                                     false
                                 } finally {
                                     downloaded.delete()

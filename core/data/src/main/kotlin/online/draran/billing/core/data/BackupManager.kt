@@ -65,6 +65,15 @@ class BackupManager @Inject constructor(
         file.inputStream().use { restore(it) }
     }
 
+    /** Clears a previous account's local business data before another account is allowed to use this device. */
+    suspend fun clearLocalData() = withContext(Dispatchers.IO) {
+        db.close()
+        val database = context.getDatabasePath(BillingDatabase.NAME)
+        listOf("", "-wal", "-shm", "-journal").forEach { suffix -> File(database.path + suffix).delete() }
+        File(context.filesDir, BrandingManager.DIR).deleteRecursively()
+        File(context.filesDir, PDF_DIR).deleteRecursively()
+    }
+
     suspend fun restoreAuto(file: File) = withContext(Dispatchers.IO) { file.inputStream().use { restore(it) } }
 
     /** Copies kept in app storage, newest first: daily copies and the copies taken just before a restore. */

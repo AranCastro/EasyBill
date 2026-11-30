@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.fragment.app.FragmentActivity
 import android.os.SystemClock
@@ -113,6 +114,17 @@ class MainActivity : FragmentActivity() {
                             onToggleTheme = { viewModel.setThemeMode(if (dark) ThemeMode.LIGHT else ThemeMode.DARK) },
                             versionName = BuildConfig.VERSION_NAME,
                         )
+                        signedIn && viewModel.cloudSyncFailed -> androidx.compose.foundation.layout.Column(
+                            Modifier.fillMaxSize().padding(24.dp),
+                            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                        ) {
+                            androidx.compose.material3.Text("Connect to the internet to verify and restore your cloud backup. Your existing data will not be replaced until verification succeeds.")
+                            androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                            androidx.compose.material3.Button(onClick = { viewModel.retryCloudBackup() }) {
+                                androidx.compose.material3.Text("Retry")
+                            }
+                        }
                         signedIn -> Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                             androidx.compose.material3.CircularProgressIndicator()
                         }

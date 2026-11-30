@@ -33,6 +33,12 @@ class CloudBackupManager @Inject constructor(
             val token = runCatching { Tasks.await(user.getIdToken(false)).token }.getOrNull()
                 ?: return@withContext false
             val uid = user.uid
+            val previousUid = prefs.getString("owner_uid", null)
+            val accountChanged = previousUid != null && previousUid != uid
+            if (accountChanged && runCatching { businessRepository.get().onboarded }.getOrDefault(false)) {
+                val oldArchive = File(context.filesDir, "account-backups/$previousUid.zip")
+                backupManager.exportToFile(oldArchive)
+            }
             val latestUrl = objectUrl(URLEncoder.encode(uid, Charsets.UTF_8.name()) + "/latest.zip")
             val db = context.getDatabasePath(BillingDatabase.NAME)
             val localStamp = maxOf(db.lastModified(), File(db.path + "-wal").lastModified())
@@ -40,23 +46,43 @@ class CloudBackupManager @Inject constructor(
             try {
                 when (head.code) {
                     404, 400 -> {
-                        if (!runCatching { businessRepository.get().onboarded }.getOrDefault(false)) return@withContext true
-                        val backup = makeBackup()
-                        val uploaded = upload(latestUrl, backup, token)
-                        if (uploaded) uploadDailyIfMissing(uid, backup, token)
-                        backup.delete()
-                        uploaded
+                        if (accountChanged) {
+                            val cached = File(context.filesDir, "account-backups/$uid.zip")
+                            if (cached.exists()) {
+                                backupManager.restoreFromFile(cached)
+                            } else {
+                                backupManager.clearLocalData()
+                            }
+                            prefs.edit().putString("owner_uid", uid).apply()
+                            restartAfterRestore()
+                            true
+                        } else if (!runCatching { businessRepository.get().onboarded }.getOrDefault(false)) {
+                            prefs.edit().putString("owner_uid", uid).apply()
+                            true
+                        } else {
+                            val backup = makeBackup()
+                            val uploaded = upload(latestUrl, backup, token)
+                            if (uploaded) {
+                                uploadDailyIfMissing(uid, backup, token)
+                                prefs.edit().putString("owner_uid", uid).apply()
+                            }
+                            backup.delete()
+                            uploaded
+                        }
                     }
                     in 200..299 -> {
                         val remoteStamp = head.connection.getHeaderFieldDate("Last-Modified", 0L)
                         val onboarded = runCatching { businessRepository.get().onboarded }.getOrDefault(false)
                         val localIsNewer = localStamp > 0L && localStamp > remoteStamp + 2_000L
-                        val remoteIsNewer = !onboarded || (remoteStamp > 0L && remoteStamp > localStamp + 2_000L)
+                        val remoteIsNewer = accountChanged || !onboarded || (remoteStamp > 0L && remoteStamp > localStamp + 2_000L)
                         when {
                             localIsNewer && onboarded -> {
                                 val backup = makeBackup()
                                 val uploaded = upload(latestUrl, backup, token)
-                                if (uploaded) uploadDailyIfMissing(uid, backup, token)
+                                if (uploaded) {
+                                    uploadDailyIfMissing(uid, backup, token)
+                                    prefs.edit().putString("owner_uid", uid).apply()
+                                }
                                 backup.delete()
                                 uploaded
                             }
@@ -65,6 +91,7 @@ class CloudBackupManager @Inject constructor(
                                 try {
                                     backupManager.restoreFromFile(downloaded)
                                     uploadDailyIfMissing(uid, downloaded, token)
+                                    prefs.edit().putString("owner_uid", uid).apply()
                                     restartAfterRestore()
                                     true
                                 } catch (error: Exception) {
@@ -78,6 +105,7 @@ class CloudBackupManager @Inject constructor(
                                 val backup = makeBackup()
                                 uploadDailyIfMissing(uid, backup, token)
                                 backup.delete()
+                                prefs.edit().putString("owner_uid", uid).apply()
                                 true
                             }
                         }

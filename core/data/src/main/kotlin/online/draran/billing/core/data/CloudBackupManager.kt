@@ -1,0 +1,162 @@
+package online.draran.billing.core.data
+
+import android.content.Context
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import online.draran.billing.core.database.BillingDatabase
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Account-scoped Supabase Storage backup using Firebase Third-Party Auth. */
+@Singleton
+class CloudBackupManager @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val backupManager: BackupManager,
+    private val businessRepository: BusinessRepository,
+) {
+    private val mutex = Mutex()
+
+    suspend fun sync(): Boolean = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val user = FirebaseAuth.getInstance().currentUser ?: return@withContext false
+            val token = runCatching { Tasks.await(user.getIdToken(false)).token }.getOrNull()
+                ?: return@withContext false
+            val uid = user.uid
+            val latestUrl = objectUrl(URLEncoder.encode(uid, Charsets.UTF_8.name()) + "/latest.zip")
+            val db = context.getDatabasePath(BillingDatabase.NAME)
+            val localStamp = maxOf(db.lastModified(), File(db.path + "-wal").lastModified())
+            val head = request("HEAD", latestUrl, token)
+            try {
+                when (head.code) {
+                    404 -> {
+                        if (!runCatching { businessRepository.get().onboarded }.getOrDefault(false)) return@withContext true
+                        val backup = makeBackup()
+                        if (!upload(latestUrl, backup, token)) return@withContext false
+                        uploadDailyIfMissing(uid, backup, token)
+                        true
+                    }
+                    in 200..299 -> {
+                        val remoteStamp = head.connection.getHeaderFieldDate("Last-Modified", 0L)
+                        if (localStamp > 0L && remoteStamp > 0L && localStamp > remoteStamp + 2_000L &&
+                            runCatching { businessRepository.get().onboarded }.getOrDefault(false)
+                        ) {
+                            val backup = makeBackup()
+                            if (!upload(latestUrl, backup, token)) return@withContext false
+                            uploadDailyIfMissing(uid, backup, token)
+                            true
+                        } else {
+                            val downloaded = download(latestUrl, token) ?: return@withContext false
+                            try {
+                                backupManager.restoreFromFile(downloaded)
+                                true
+                            } catch (_: Exception) {
+                                false
+                            } finally {
+                                downloaded.delete()
+                            }
+                        }
+                    }
+                    else -> false
+                }
+            } finally {
+                head.connection.disconnect()
+            }
+        }
+    }
+
+    private suspend fun makeBackup(): File {
+        val file = File(context.cacheDir, "freebills-cloud-" + System.currentTimeMillis() + ".zip")
+        backupManager.exportToFile(file)
+        return file
+    }
+
+    private fun uploadDailyIfMissing(uid: String, source: File, token: String) {
+        val day = LocalDate.now().toString()
+        val path = URLEncoder.encode(uid, Charsets.UTF_8.name()) + "/daily-" + day + ".zip"
+        val url = objectUrl(path)
+        val head = request("HEAD", url, token)
+        try {
+            if (head.code == 404) upload(url, source, token)
+        } finally {
+            head.connection.disconnect()
+        }
+    }
+
+    private fun upload(url: String, file: File, token: String): Boolean = try {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = TIMEOUT_MS
+            readTimeout = TIMEOUT_MS
+            doOutput = true
+            setRequestProperty("apikey", PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Content-Type", "application/zip")
+            setRequestProperty("x-upsert", "true")
+        }
+        try {
+            file.inputStream().use { input -> connection.outputStream.use { output -> input.copyTo(output) } }
+            connection.responseCode in 200..299
+        } finally {
+            connection.disconnect()
+            file.delete()
+        }
+    } catch (_: Exception) {
+        file.delete()
+        false
+    }
+
+    private fun download(url: String, token: String): File? {
+        val file = File(context.cacheDir, "freebills-cloud-restore.zip")
+        return try {
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
+                setRequestProperty("apikey", PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            try {
+                if (connection.responseCode !in 200..299) return null
+                connection.inputStream.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+                file.takeIf { it.length() > 0L }
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: Exception) {
+            file.delete()
+            null
+        }
+    }
+
+    private data class HeadResponse(val code: Int, val connection: HttpURLConnection)
+
+    private fun request(method: String, url: String, token: String): HeadResponse {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = TIMEOUT_MS
+            readTimeout = TIMEOUT_MS
+            setRequestProperty("apikey", PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $token")
+        }
+        return HeadResponse(connection.responseCode, connection)
+    }
+
+    private fun objectUrl(path: String) = "$SUPABASE_URL/storage/v1/object/$BUCKET/$path"
+
+    private companion object {
+        const val SUPABASE_URL = "https://vhdrncmysdezqjgieiii.supabase.co"
+        const val PUBLISHABLE_KEY = "sb_publishable_ac0XGUzj5lrnCmqj5IWTOw_DHCE1HHV"
+        const val BUCKET = "freebills-files"
+        const val TIMEOUT_MS = 45_000
+    }
+}

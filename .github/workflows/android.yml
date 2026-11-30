@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -29,16 +29,24 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Build and publish the APK before the longer UI test suite so a test
-      # regression cannot prevent the requested installable artifact.
-      - name: Build debug APK
-        run: ./gradlew assembleDebug
+      # Build installable debug APK and release outputs before the longer test suite.
+      - name: Build debug APK and release bundle
+        run: ./gradlew assembleDebug assembleRelease bundleRelease
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: freebills-debug-apk
+          name: freebills-latest-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload unsigned release APK and AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebills-release-unsigned
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
       - name: Unit and screenshot tests

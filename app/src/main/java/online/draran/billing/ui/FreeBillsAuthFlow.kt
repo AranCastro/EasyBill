@@ -59,8 +59,23 @@ fun FreeBillsAuthFlow(onAuthenticated: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Text("FreeBills", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(
+                    painter = painterResource(online.draran.billing.R.drawable.ic_launcher_foreground),
+                    contentDescription = "FreeBills app icon",
+                    modifier = Modifier.size(36.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "FreeBills",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
             }
             Spacer(Modifier.height(20.dp))
             when (page) {

@@ -38,7 +38,7 @@ class CloudBackupManager @Inject constructor(
             val head = request("HEAD", latestUrl, token)
             try {
                 when (head.code) {
-                    404 -> {
+                    404, 400 -> {
                         if (!runCatching { businessRepository.get().onboarded }.getOrDefault(false)) return@withContext true
                         val backup = makeBackup()
                         val uploaded = upload(latestUrl, backup, token)
@@ -60,6 +60,7 @@ class CloudBackupManager @Inject constructor(
                             val downloaded = download(latestUrl, token) ?: return@withContext false
                             try {
                                 backupManager.restoreFromFile(downloaded)
+                                uploadDailyIfMissing(uid, downloaded, token)
                                 true
                             } catch (_: Exception) {
                                 false

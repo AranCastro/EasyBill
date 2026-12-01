@@ -4,6 +4,7 @@
     <string name="app_name">FreeBills</string>
     <!-- Shown under the home-screen icon, which fits about 12 characters -->
     <string name="launcher_name">FreeBills</string>
+    <string name="admob_app_id">ca-app-pub-2409245129826558~7925492280</string>
     <string name="nav_home">Home</string>
     <string name="nav_sales">Sales</string>
     <string name="nav_items">Items</string>

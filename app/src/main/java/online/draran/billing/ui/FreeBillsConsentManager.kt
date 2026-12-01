@@ -1,0 +1,116 @@
+package online.draran.billing.ui
+
+import android.app.Activity
+import android.content.Context
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import online.draran.billing.BuildConfig
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Owns the UMP consent gate. No banner or interstitial request may be made until
+ * UMP reports canRequestAds() for the current consent state.
+ */
+object FreeBillsConsentManager {
+    private const val ADMOB_APP_ID = "ca-app-pub-2409245129826558~7925492280"
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val adsInitializationStarted = AtomicBoolean(false)
+
+    private val _canRequestAds = MutableStateFlow(false)
+    val canRequestAds: StateFlow<Boolean> = _canRequestAds
+
+    private val _privacyOptionsRequired = MutableStateFlow(false)
+    val privacyOptionsRequired: StateFlow<Boolean> = _privacyOptionsRequired
+
+    @Volatile
+    private var consentInformation: ConsentInformation? = null
+
+    /** Call once from each real app launch, before any ad request is started. */
+    fun gatherConsent(activity: Activity) {
+        val information = UserMessagingPlatform.getConsentInformation(activity)
+        consentInformation = information
+
+        val requestParameters = ConsentRequestParameters.Builder().build()
+        information.requestConsentInfoUpdate(
+            activity,
+            requestParameters,
+            {
+                updatePrivacyOptionsRequirement(information)
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
+                    updatePrivacyOptionsRequirement(information)
+                    applyCurrentConsent(activity.applicationContext, information)
+                }
+            },
+            {
+                // UMP retains the previous session's status when an update fails.
+                // Ads are allowed only if that cached status explicitly permits them.
+                updatePrivacyOptionsRequirement(information)
+                applyCurrentConsent(activity.applicationContext, information)
+            },
+        )
+    }
+
+    /** Called by the visible Settings > Legal > Privacy choices entry point. */
+    fun showPrivacyOptions(activity: Activity) {
+        val information = consentInformation
+            ?: UserMessagingPlatform.getConsentInformation(activity).also {
+                consentInformation = it
+            }
+
+        UserMessagingPlatform.showPrivacyOptionsForm(activity) {
+            updatePrivacyOptionsRequirement(information)
+            applyCurrentConsent(activity.applicationContext, information)
+        }
+    }
+
+    private fun updatePrivacyOptionsRequirement(information: ConsentInformation) {
+        _privacyOptionsRequired.value =
+            information.privacyOptionsRequirementStatus ==
+                ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+    }
+
+    private fun applyCurrentConsent(context: Context, information: ConsentInformation) {
+        val allowed = information.canRequestAds()
+        _canRequestAds.value = allowed
+        if (allowed) initializeAdsOnce(context.applicationContext)
+    }
+
+    private fun initializeAdsOnce(context: Context) {
+        if (!adsInitializationStarted.compareAndSet(false, true)) return
+
+        scope.launch(Dispatchers.IO) {
+            try {
+                MobileAds.initialize(
+                    context,
+                    InitializationConfig.Builder(ADMOB_APP_ID).build(),
+                ) {
+                    AdsSdkState.markInitialized()
+                    scope.launch {
+                        // Do not preload ads until the Play Billing entitlement has been
+                        // checked; premium users must not generate ad requests.
+                        FreeBillsSubscriptionManager.entitlementLoaded.first { it }
+                        if (
+                            canRequestAds.value &&
+                            !FreeBillsSubscriptionManager.isPremium.value
+                        ) {
+                            FreeBillsInterstitialAds.start(BuildConfig.DEBUG)
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                adsInitializationStarted.set(false)
+            }
+        }
+    }
+}

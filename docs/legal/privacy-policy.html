@@ -28,7 +28,8 @@
 <p>If you choose a contact through Android's system picker, the selected name and phone number are made available to save in FreeBills. If you choose a logo or signature through Android's photo picker, the selected image is stored locally and may be included in a cloud backup. Documents are sent to the share target, printer or app you select.</p>
 
 <h2>Advertising and Google AdMob</h2>
-<p>FreeBills uses the Google Mobile Ads SDK (AdMob) to request and display ads in the free version. Google and its advertising partners may automatically collect or receive information such as advertising/device identifiers, IP address, app and ad interactions, approximate device or network information and diagnostics to deliver, measure, limit and prevent invalid advertising. The exact information and processing may depend on device settings, consent choices, region and Google services. Review the <a href="https://policies.google.com/technologies/ads">Google advertising technologies</a> and <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+<p>FreeBills uses the Google Mobile Ads SDK (AdMob) to request and display ads in the free version. The Google User Messaging Platform (UMP) SDK requests and stores consent choices where required. FreeBills checks UMP's <code>canRequestAds()</code> result before initializing the ads SDK or requesting banner and interstitial ads. When UMP says a privacy-options entry point is required, the app shows <b>Settings → Legal → Privacy choices</b> so you can review or change your choices.</p>
+<p>Google and its advertising partners may automatically collect or receive information such as advertising/device identifiers, IP address, app and ad interactions, approximate device or network information and diagnostics to deliver, measure, limit and prevent invalid advertising. The exact information and processing may depend on device settings, consent choices, region and Google services. Review the <a href="https://policies.google.com/technologies/ads">Google advertising technologies</a> and <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
 
 <h2>Subscriptions and Google Play Billing</h2>
 <p>Where available, optional subscriptions through Google Play provide an ad-free experience. Google Play processes payment details and subscription renewals under its own terms. FreeBills receives purchase status information needed to determine whether ads should be disabled. FreeBills does not receive your full payment card details. Manage or cancel subscriptions through Google Play.</p>
@@ -38,7 +39,7 @@
 <li><b>Firebase Authentication:</b> account sign-in and authentication.</li>
 <li><b>Firebase Cloud Messaging and Firestore:</b> device-token registration for account-scoped notifications.</li>
 <li><b>Supabase Storage:</b> private storage and retrieval of account-scoped backup archives.</li>
-<li><b>Google AdMob:</b> advertising in the free version.</li>
+<li><b>Google AdMob and UMP:</b> advertising in the free version and consent/privacy-choice management where required.</li>
 <li><b>Google Play Billing:</b> subscription purchase and status processing.</li>
 <li><b>Google Play services code scanning:</b> barcode scanning components and related technical diagnostics.</li>
 </ul>

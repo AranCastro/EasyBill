@@ -104,10 +104,13 @@ class CloudBackupManager @Inject constructor(
                             }
                             else -> {
                                 val backup = makeBackup()
-                                uploadDailyIfMissing(uid, backup, token)
-                                backup.delete()
+                                val dailyUploaded = try {
+                                    uploadDailyIfMissing(uid, backup, token)
+                                } finally {
+                                    backup.delete()
+                                }
                                 prefs.edit().putString("owner_uid", uid).apply()
-                                true
+                                dailyUploaded
                             }
                         }
                     }

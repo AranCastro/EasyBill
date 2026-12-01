@@ -54,7 +54,7 @@ class MainActivity : FragmentActivity() {
             // Hilt's JVM test application intentionally has no Firebase default app. Bypass only
             // the auth gate in that isolated test process so existing app journey tests can render
             // the real billing UI. The installed BillingApplication is never treated as a test.
-            val isHiltTestApplication = application.javaClass.name == "dagger.hilt.android.testing.HiltTestApplication"
+            val isHiltTestApplication = application.javaClass.name.contains("HiltTestApplication")
             val auth = remember { runCatching { FirebaseAuth.getInstance() }.getOrNull() }
             var signedIn by remember { mutableStateOf(isHiltTestApplication || auth?.currentUser != null) }
             androidx.compose.runtime.LaunchedEffect(signedIn) {

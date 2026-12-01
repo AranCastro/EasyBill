@@ -38,42 +38,53 @@ object FreeBillsConsentManager {
 
     /** Call once from each real app launch, before any ad request is started. */
     fun gatherConsent(activity: Activity) {
-        val information = UserMessagingPlatform.getConsentInformation(activity)
+        val information = runCatching {
+            UserMessagingPlatform.getConsentInformation(activity)
+        }.getOrNull() ?: return
         consentInformation = information
 
         val requestParameters = ConsentRequestParameters.Builder().build()
-        information.requestConsentInfoUpdate(
-            activity,
-            requestParameters,
-            {
-                updatePrivacyOptionsRequirement(information)
-                // A previous session may already have valid consent. Check now, then
-                // check again after any form shown in this session.
-                applyCurrentConsent(activity.applicationContext, information)
-                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
+        runCatching {
+            information.requestConsentInfoUpdate(
+                activity,
+                requestParameters,
+                {
+                    updatePrivacyOptionsRequirement(information)
+                    // A previous session may already have valid consent. Check now, then
+                    // check again after any form shown in this session.
+                    applyCurrentConsent(activity.applicationContext, information)
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        runCatching {
+                            UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
+                                updatePrivacyOptionsRequirement(information)
+                                applyCurrentConsent(activity.applicationContext, information)
+                            }
+                        }
+                    }
+                },
+                {
+                    // UMP retains the previous session's status when an update fails.
+                    // Ads are allowed only if that cached status explicitly permits them.
                     updatePrivacyOptionsRequirement(information)
                     applyCurrentConsent(activity.applicationContext, information)
-                }
-            },
-            {
-                // UMP retains the previous session's status when an update fails.
-                // Ads are allowed only if that cached status explicitly permits them.
-                updatePrivacyOptionsRequirement(information)
-                applyCurrentConsent(activity.applicationContext, information)
-            },
-        )
+                },
+            )
+        }
     }
 
     /** Called by the visible Settings > Legal > Privacy choices entry point. */
     fun showPrivacyOptions(activity: Activity) {
         val information = consentInformation
-            ?: UserMessagingPlatform.getConsentInformation(activity).also {
-                consentInformation = it
-            }
+            ?: runCatching { UserMessagingPlatform.getConsentInformation(activity) }
+                .getOrNull()
+                ?.also { consentInformation = it }
+            ?: return
 
-        UserMessagingPlatform.showPrivacyOptionsForm(activity) {
-            updatePrivacyOptionsRequirement(information)
-            applyCurrentConsent(activity.applicationContext, information)
+        runCatching {
+            UserMessagingPlatform.showPrivacyOptionsForm(activity) {
+                updatePrivacyOptionsRequirement(information)
+                applyCurrentConsent(activity.applicationContext, information)
+            }
         }
     }
 

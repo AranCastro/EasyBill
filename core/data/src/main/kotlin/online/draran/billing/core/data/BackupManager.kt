@@ -65,7 +65,12 @@ class BackupManager @Inject constructor(
     /** Creates a complete database + branding ZIP for authenticated cloud transfer. */
     suspend fun exportToFile(file: File, ownerUid: String? = null) = withContext(Dispatchers.IO) {
         file.parentFile?.mkdirs()
-        file.outputStream().use { write(it, ownerUid) }
+        try {
+            file.outputStream().use { write(it, ownerUid) }
+        } catch (error: Exception) {
+            file.delete()
+            throw error
+        }
     }
 
     /** Restores a downloaded cloud ZIP only when its embedded account owner matches the signed-in UID. */

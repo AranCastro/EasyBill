@@ -116,6 +116,11 @@ class MainActivity : FragmentActivity() {
                             isDarkTheme = dark,
                             onToggleTheme = { viewModel.setThemeMode(if (dark) ThemeMode.LIGHT else ThemeMode.DARK) },
                             versionName = BuildConfig.VERSION_NAME,
+                            onSignOut = {
+                                FreeBillsMessagingService.removeTokenForCurrentUser(this@MainActivity) {
+                                    FirebaseAuth.getInstance().signOut()
+                                }
+                            },
                         )
                         signedIn && viewModel.cloudSyncFailed -> androidx.compose.foundation.layout.Column(
                             Modifier.fillMaxSize().padding(24.dp),

@@ -108,7 +108,7 @@ class CloudBackupManager @Inject constructor(
                                 try {
                                     // The previous account's local auto-backups must not remain
                                     // visible to the newly selected account.
-                                    backupManager.clearLocalData()
+                                    backupManager.clearLocalBackups()
                                     backupManager.restoreFromFile(downloaded, expectedOwnerUid = uid, keepBeforeRestore = false)
                                     prefs.edit().putString("owner_uid", uid).commit()
                                     restartAfterRestore()

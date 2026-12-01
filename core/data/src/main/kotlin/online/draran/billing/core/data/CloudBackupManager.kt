@@ -67,7 +67,7 @@ class CloudBackupManager @Inject constructor(
                     404, 400 -> {
                         if (accountChanged) {
                             val cached = File(context.filesDir, "account-backups/$uid.zip")
-                            backupManager.clearLocalData()
+                            backupManager.clearLocalBackups()
                             if (cached.exists()) {
                                 backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
                             }

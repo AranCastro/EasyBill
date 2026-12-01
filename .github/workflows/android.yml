@@ -97,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
-            if ./gradlew --no-configuration-cache testDebugUnitTest :core:model:test :core:common:test; then
+            if ./gradlew --no-configuration-cache testReleaseUnitTest :core:model:test :core:common:test; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then sleep "$((attempt * 20))"; fi
@@ -118,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
-            if ./gradlew --no-configuration-cache lintDebug; then
+            if ./gradlew --no-configuration-cache lintRelease; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then sleep "$((attempt * 20))"; fi

@@ -125,16 +125,12 @@ class CloudBackupManager @Inject constructor(
         return file
     }
 
-    private fun uploadDailyIfMissing(uid: String, source: File, token: String) {
+    private fun uploadDailyIfMissing(uid: String, source: File, token: String): Boolean {
         val day = LocalDate.now().toString()
         val path = URLEncoder.encode(uid, Charsets.UTF_8.name()) + "/daily-" + day + ".zip"
-        val url = objectUrl(path)
-        val head = request("HEAD", url, token)
-        try {
-            if (head.code == 404 || head.code == 400) upload(url, source, token)
-        } finally {
-            head.connection.disconnect()
-        }
+        // Refresh today's archive on every successful sync. Keeping only the first upload
+        // would make the daily restore point stale after later invoices or edits.
+        return upload(objectUrl(path), source, token)
     }
 
     private fun upload(url: String, file: File, token: String): Boolean = try {

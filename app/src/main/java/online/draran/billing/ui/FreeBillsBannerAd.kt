@@ -26,9 +26,10 @@ fun FreeBillsBannerAd(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
     val adsInitialized by AdsSdkState.initialized.collectAsState()
+    val canRequestAds by FreeBillsConsentManager.canRequestAds.collectAsState()
     val isPremium by FreeBillsSubscriptionManager.isPremium.collectAsState()
     val entitlementLoaded by FreeBillsSubscriptionManager.entitlementLoaded.collectAsState()
-    if (!entitlementLoaded || isPremium) return
+    if (!canRequestAds || !entitlementLoaded || isPremium) return
     val adView = remember(context) { AdView(context) }
     val adUnitId = if (BuildConfig.DEBUG) {
         "ca-app-pub-3940256099942544/9214589741"
@@ -36,8 +37,8 @@ fun FreeBillsBannerAd(modifier: Modifier = Modifier) {
         "ca-app-pub-2409245129826558/2449804321"
     }
 
-    LaunchedEffect(adView, adUnitId, adsInitialized) {
-        if (!isPreview && adsInitialized) {
+    LaunchedEffect(adView, adUnitId, adsInitialized, canRequestAds) {
+        if (!isPreview && canRequestAds && adsInitialized) {
             val density = context.resources.displayMetrics.density
             val widthDp = (context.resources.displayMetrics.widthPixels / density).toInt()
             val size = AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)

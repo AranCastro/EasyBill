@@ -67,9 +67,14 @@ class MainViewModel @Inject constructor(
     fun prepareCloudBackup() {
         if (cloudReady || cloudSyncFailed) return
         viewModelScope.launch {
+            val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
             val ok = runCatching { cloudBackupManager.sync() }.getOrDefault(false)
-            cloudReady = ok
-            cloudSyncFailed = !ok
+            // If this same account was already restored/verified on this install, a temporary
+            // network outage must not lock the owner out of their local data. New devices and
+            // account switches still wait for the remote archive to be verified first.
+            val safeOffline = uid != null && cloudBackupManager.hasVerifiedOwner(uid)
+            cloudReady = ok || safeOffline
+            cloudSyncFailed = !cloudReady
         }
     }
 

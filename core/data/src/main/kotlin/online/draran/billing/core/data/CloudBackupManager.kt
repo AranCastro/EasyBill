@@ -75,7 +75,16 @@ class CloudBackupManager @Inject constructor(
                             restartAfterRestore()
                             true
                         } else if (!runCatching { businessRepository.get().onboarded }.getOrDefault(false)) {
-                            prefs.edit().putString("owner_uid", uid).apply()
+                            // A prior restore may have cleared the live database before it could
+                            // finish. Recover this account's private local archive before onboarding.
+                            val cached = File(context.filesDir, "account-backups/$uid.zip")
+                            if (cached.exists()) {
+                                backupManager.restoreFromFile(cached, keepBeforeRestore = false)
+                                prefs.edit().putString("owner_uid", uid).commit()
+                                restartAfterRestore()
+                            } else {
+                                prefs.edit().putString("owner_uid", uid).apply()
+                            }
                             true
                         } else {
                             val backup = makeBackup()

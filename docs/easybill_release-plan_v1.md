@@ -128,8 +128,8 @@ Updated repository files:
 - `fastlane/metadata/android/en-IN/changelogs/20204.txt`
 
 The configured public URLs are:
-- Privacy: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/privacy-policy.html`
-- Account deletion: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html`
+- Privacy: `https://luckyorg04-bit.github.io/EasyBill/privacy-policy.html`
+- Account deletion: `https://luckyorg04-bit.github.io/EasyBill/account-deletion.html`
 
 Verify both URLs are publicly reachable after Pages deployment. The Play feature graphic is supplied as a 1024×500 PNG separately; the old false-claim PNG was removed from the repository and the SVG source remains at `fastlane/metadata/android/en-IN/images/featureGraphic.svg`.
 

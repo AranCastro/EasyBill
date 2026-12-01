@@ -67,10 +67,9 @@ class CloudBackupManager @Inject constructor(
                     404, 400 -> {
                         if (accountChanged) {
                             val cached = File(context.filesDir, "account-backups/$uid.zip")
+                            backupManager.clearLocalData()
                             if (cached.exists()) {
-                                backupManager.restoreFromFile(cached)
-                            } else {
-                                backupManager.clearLocalData()
+                                backupManager.restoreFromFile(cached, keepBeforeRestore = false)
                             }
                             prefs.edit().putString("owner_uid", uid).commit()
                             restartAfterRestore()
@@ -98,7 +97,10 @@ class CloudBackupManager @Inject constructor(
                             CloudSyncAction.RESTORE_ACCOUNT -> {
                                 val downloaded = download(latestUrl, token) ?: return@withContext false
                                 try {
-                                    backupManager.restoreFromFile(downloaded)
+                                    // The previous account's local auto-backups must not remain
+                                    // visible to the newly selected account.
+                                    backupManager.clearLocalData()
+                                    backupManager.restoreFromFile(downloaded, keepBeforeRestore = false)
                                     prefs.edit().putString("owner_uid", uid).commit()
                                     restartAfterRestore()
                                     true

@@ -2,13 +2,14 @@
 
 *Simple billing, inventory and accounts for Indian businesses.*
 
-Free, offline-first billing, stock and accounts app for Android, for GST and
-non-GST shops in India. Kotlin + Jetpack Compose + Material 3. All data stays
-on the phone; there is no server and no running cost. (Android's own
-Google account backup may also keep an encrypted copy of the app data, which
-you can switch off in the phone's backup settings.)
+FreeBills is an offline-first billing, stock and accounts app for Indian
+businesses. It uses Firebase Authentication for account sign-in and a private
+Supabase Storage archive for account-scoped backup and restore. Business records
+are stored locally and remain usable offline after sign-in; cloud backup and
+restore require internet access. The free version may show ads, and optional
+Google Play subscriptions may provide an ad-free experience.
 
-**Status: v2.2.2.** Feature-complete for daily shop use (Phases 1–3 of the
+**Status: v2.2.4.** Feature-complete for daily shop use (Phases 1–3 of the
 [project plan](docs/easybill_project-plan_v2.md)), plus business logo,
 authorised signature and industry modes for service businesses
 ([plan](docs/easybill_industry-plan_v1.md)). User guide:
@@ -28,8 +29,9 @@ authorised signature and industry modes for service businesses
 
 ## Changelog
 
-- **2.2.2**: Maintenance release with a new Play Store version code (20202) for the next production submission. No advertising SDKs or ads added.
-- **2.2.1**: Updated privacy disclosures and terms; added direct Privacy Policy and Terms links in Settings. No advertising SDKs or ads added.
+- **2.2.4**: Firebase email/password account access, account-scoped Supabase backup/restore for the business database and associated files, improved account isolation and restore safeguards, Google Play subscription UI, and updated privacy disclosures.
+- **2.2.2**: Maintenance release with a new Play Store version code for the next production submission.
+- **2.2.1**: Updated privacy disclosures and terms; added direct Privacy Policy and Terms links in Settings.
 
 ## Features
 
@@ -198,8 +200,10 @@ decisions needed before the first public release are in
 
 - The app and its source code are released under the **MIT Licence**
   ([LICENSE](LICENSE)). The applicable upstream MIT copyright notice is preserved in LICENSE as required by its licence terms.
-- **Privacy policy:** [docs/privacy-policy.md](docs/privacy-policy.md). Business data stays on the
-  phone; the app has no account, no advertising and no tracking.
+- **Privacy policy:** [docs/legal/privacy-policy.html](docs/legal/privacy-policy.html)
+  (Markdown copy: [docs/privacy-policy.md](docs/privacy-policy.md)). The policy
+  describes Firebase account sign-in, private Supabase backup archives, AdMob
+  advertising and optional Google Play subscriptions.
 - **Publisher:** Ghost Group of Industries · Lucky Dubey · lucky.org04@gmail.com
 - Inter font: SIL Open Font License 1.1 (`core/designsystem/FONT_LICENSE_Inter.txt`)
 - Phosphor Icons: MIT (`core/designsystem/ICONS_LICENSE_Phosphor.txt`)

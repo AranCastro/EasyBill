@@ -40,7 +40,7 @@ Review the screenshots and graphics before upload. The current text discloses ac
 - Account deletion: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html`
 - Terms: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/terms-and-conditions.html`
 
-Verify all three URLs after the Pages workflow deploys from `release/freebills-2.2.3`. The source files are under `docs/legal/`; the Markdown policy copy is `docs/privacy-policy.md`. The in-app Settings links use these deployed root-level URLs.
+Verify all three URLs after the Pages workflow deploys from `release/freebills-2.2.3`. The source files are under `docs/legal/`; the Markdown policy copy is `docs/privacy-policy.md`. The in-app Settings links use these deployed `docs/legal` URLs.
 
 ## 3. App content and Data safety
 
@@ -56,7 +56,7 @@ Complete the Play Console forms using the current shipped SDKs and behavior. The
 | Advertising and consent | Google AdMob may collect advertising/device identifiers, IP/network information, app/ad interactions and diagnostics. Google UMP collects and stores privacy choices where required; ad requests are gated on UMP's `canRequestAds()` result |
 | Purchases | Google Play Billing processes subscription purchases; FreeBills reads purchase status to control ads |
 | Data in transit | App backup/auth requests use HTTPS |
-| Deletion | There is no in-app delete-all-cloud-data or account-deletion control. Users can contact support to request account and cloud archive deletion. |
+| Deletion | In-app Settings → Account → Request account deletion and the external account-deletion page provide request paths. Support manually deletes the Firebase account, UID-scoped Supabase backup objects and Firestore device tokens; local device data and manual exports are deleted by the user. |
 
 **Do not declare “no data collected”, “no data shared”, “no account”, or “no ads”.** The app's backup ZIP is not separately password-protected or end-to-end encrypted by FreeBills. Do not claim end-to-end encryption. Check the cloud provider's current documentation before making any at-rest encryption statement.
 
@@ -76,6 +76,18 @@ The app currently defines these Google Play subscription product IDs:
 - `freebills_yearly_599` — Yearly, fallback display ₹599
 
 The app only enables purchase when the corresponding product is returned by Google Play. Confirm that the exact product IDs, base plans, prices, regions and subscription status are published and active in Play Console. The app currently has **no one-month free-trial implementation** and no server-side purchase/entitlement verification service; do not advertise a free trial or server-verified entitlement.
+
+## 5. Consent and account deletion
+
+The app integrates Google UMP. It refreshes consent information on each app launch, shows any required consent form, checks `canRequestAds()` before initializing AdMob or requesting ads, and exposes **Settings → Legal → Privacy choices** when UMP requires that entry point.
+
+Before production, configure the required GDPR and applicable US-state privacy messages in **AdMob → Privacy & messaging** for the correct FreeBills app. UMP can only display messages configured in the AdMob account. Test the consent form and privacy-options entry point using UMP test-device settings and an EEA test geography.
+
+Account deletion is request-based:
+- In-app: **Settings → Account → Request account deletion** opens a pre-filled email with the signed-in account email and Firebase UID.
+- Outside the app: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html`
+- Support verifies the request and deletes the Firebase Authentication account, every Supabase Storage object under that UID, and the user's Firestore device-token records. Follow `docs/legal/account-deletion-procedure.md`.
+- Users must separately clear local app data on each device and delete manual backup exports. Active Google Play subscriptions must be cancelled separately.
 
 ## 6. Pre-release checklist
 

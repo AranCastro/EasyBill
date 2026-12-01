@@ -99,6 +99,16 @@ jobs:
       - name: Unit and screenshot tests
         run: ./gradlew testDebugUnitTest :core:model:test :core:common:test
 
+      - name: Upload Gradle test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebills-test-reports
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+          if-no-files-found: ignore
+
       - name: Lint
         run: ./gradlew lintDebug
 

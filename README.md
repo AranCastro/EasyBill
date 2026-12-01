@@ -150,8 +150,8 @@ authorised signature and industry modes for service businesses
 Requirements: Android Studio (latest stable) or JDK 21 + Android SDK (platform 37).
 
 ```bash
-./gradlew testDebugUnitTest :core:model:test :core:common:test
-./gradlew lintDebug
+./gradlew testReleaseUnitTest :core:model:test :core:common:test
+./gradlew lintRelease
 ./gradlew assembleRelease bundleRelease
 ```
 

@@ -26,9 +26,11 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import online.draran.billing.core.data.BusinessRepository
+import online.draran.billing.core.database.BillingDatabase
 import online.draran.billing.core.data.ExpenseRepository
 import online.draran.billing.core.data.InvoiceDraft
 import online.draran.billing.core.data.InvoiceRepository
@@ -73,6 +75,7 @@ class AppJourneyTest {
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
 
     @Inject lateinit var business: BusinessRepository
+    @Inject lateinit var db: BillingDatabase
     @Inject lateinit var items: ItemRepository
     @Inject lateinit var parties: PartyRepository
     @Inject lateinit var invoices: InvoiceRepository
@@ -80,7 +83,14 @@ class AppJourneyTest {
     @Inject lateinit var expenses: ExpenseRepository
     @Inject lateinit var branding: online.draran.billing.core.data.BrandingManager
 
-    @Before fun inject() = hilt.inject()
+    @Before fun inject() {
+        hilt.inject()
+        // Every journey starts from a genuinely fresh business database. HiltTestApplication
+        // keeps its Room singleton between test methods, so without this reset later tests
+        // inherit onboarding and invoices from earlier journeys.
+        runBlocking(Dispatchers.IO) { db.clearAllTables() }
+        compose.activityRule.scenario.recreate()
+    }
 
     private var shot = 0
     private var prefix = "journey"

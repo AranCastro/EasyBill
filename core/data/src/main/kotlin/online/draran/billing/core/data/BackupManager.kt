@@ -61,14 +61,18 @@ class BackupManager @Inject constructor(
     }
 
     /** Creates a complete database + branding ZIP for authenticated cloud transfer. */
-    suspend fun exportToFile(file: File) = withContext(Dispatchers.IO) {
+    suspend fun exportToFile(file: File, ownerUid: String? = null) = withContext(Dispatchers.IO) {
         file.parentFile?.mkdirs()
-        file.outputStream().use { write(it) }
+        file.outputStream().use { write(it, ownerUid) }
     }
 
-    /** Restores a previously downloaded cloud ZIP using the same staging and integrity checks as manual restore. */
-    suspend fun restoreFromFile(file: File, keepBeforeRestore: Boolean = true) = withContext(Dispatchers.IO) {
-        file.inputStream().use { restore(it, keepBeforeRestore) }
+    /** Restores a downloaded cloud ZIP only when its embedded account owner matches the signed-in UID. */
+    suspend fun restoreFromFile(
+        file: File,
+        expectedOwnerUid: String? = null,
+        keepBeforeRestore: Boolean = true,
+    ) = withContext(Dispatchers.IO) {
+        file.inputStream().use { restore(it, keepBeforeRestore, expectedOwnerUid) }
     }
 
     /** Clears a previous account's local business data before another account is allowed to use this device. */
@@ -126,7 +130,7 @@ class BackupManager @Inject constructor(
         _lastBackup.value = now
     }
 
-    internal fun write(out: OutputStream) {
+    internal fun write(out: OutputStream, ownerUid: String? = null) {
         val sqlite = db.openHelper.writableDatabase
         // Fold the write-ahead log into the main file first; best effort, a busy reader can hold it back
         runCatching { sqlite.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() } }
@@ -136,16 +140,17 @@ class BackupManager @Inject constructor(
         // the log is copied too, so whatever the checkpoint could not fold in is still in the backup.
         sqlite.beginTransaction()
         try {
-            writeZip(out, dbFile, walFile.takeIf { it.exists() && it.length() > 0 })
+            writeZip(out, dbFile, walFile.takeIf { it.exists() && it.length() > 0 }, ownerUid)
         } finally {
             sqlite.endTransaction()
         }
     }
 
-    private fun writeZip(out: OutputStream, dbFile: File, walFile: File?) {
+    private fun writeZip(out: OutputStream, dbFile: File, walFile: File?, ownerUid: String? = null) {
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry(MANIFEST))
-            zip.write("app=FreeBills\nschema=${BillingDatabase.VERSION}\ncreated=${System.currentTimeMillis()}\n".toByteArray())
+            val ownerLine = ownerUid?.let { "ownerUid=$it\n" }.orEmpty()
+            zip.write("app=FreeBills\nschema=${BillingDatabase.VERSION}\ncreated=${System.currentTimeMillis()}\n$ownerLine".toByteArray())
             zip.closeEntry()
             zip.putNextEntry(ZipEntry(DB_ENTRY))
             dbFile.inputStream().use { it.copyTo(zip) }
@@ -176,11 +181,16 @@ class BackupManager @Inject constructor(
      * database is kept as a "before-restore" copy in the list of automatic copies, so a
      * wrong restore can be undone from the same screen.
      */
-    internal fun restore(input: InputStream, keepBeforeRestore: Boolean = true) {
+    internal fun restore(
+        input: InputStream,
+        keepBeforeRestore: Boolean = true,
+        expectedOwnerUid: String? = null,
+    ) {
         val temp = File(context.cacheDir, "restore.db")
         // Leftovers of an earlier, interrupted restore must not be mixed into this one
         listOf("", "-wal", "-shm", "-journal").forEach { File(temp.path + it).delete() }
         var manifestOk = false
+        var manifestOwnerUid: String? = null
         var dbOk = false
         val branding = mutableMapOf<String, ByteArray>()
         val pdfs = mutableMapOf<String, ByteArray>()
@@ -191,7 +201,13 @@ class BackupManager @Inject constructor(
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     when (entry.name) {
-                        MANIFEST -> manifestOk = zip.readBytes().decodeToString().contains("FreeBills")
+                        MANIFEST -> {
+                            val manifest = zip.readBytes().decodeToString()
+                            manifestOk = manifest.lineSequence().any { it == "app=FreeBills" }
+                            manifestOwnerUid = manifest.lineSequence()
+                                .firstOrNull { it.startsWith("ownerUid=") }
+                                ?.substringAfter("=")
+                        }
                         DB_ENTRY -> {
                             temp.outputStream().use { zip.copyTo(it) }
                             dbOk = true
@@ -212,6 +228,11 @@ class BackupManager @Inject constructor(
                 }
             }
             if (!manifestOk || !dbOk) error("This is not a FreeBills backup file")
+            // Older archives predate owner tagging and remain restorable from their authenticated
+            // account-specific Storage path. Every newly created cloud archive carries this UID.
+            if (expectedOwnerUid != null && manifestOwnerUid != null) {
+                check(manifestOwnerUid == expectedOwnerUid) { "This backup belongs to a different account." }
+            }
             checkDatabase(temp)
 
             // Stage every account asset before touching the live database or existing files.

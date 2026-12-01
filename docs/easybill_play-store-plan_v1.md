@@ -36,7 +36,7 @@ Review the screenshots and graphics before upload. The current text discloses ac
 
 **Privacy policy URL configured in the app:**
 
-`https://luckyorg04-bit.github.io/EasyBill/docs/legal/privacy-policy.html`
+`https://luckyorg04-bit.github.io/EasyBill/privacy-policy.html`
 
 Verify that this exact page is publicly reachable after the GitHub Pages deployment. The source file is `docs/legal/privacy-policy.html`; the Markdown copy is `docs/privacy-policy.md`.
 

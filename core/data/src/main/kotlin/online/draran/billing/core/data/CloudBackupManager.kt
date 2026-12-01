@@ -53,10 +53,17 @@ class CloudBackupManager @Inject constructor(
                 ?: return@withContext false
             val uid = user.uid
             val previousUid = prefs.getString("owner_uid", null)
-            val accountChanged = previousUid != null && previousUid != uid
-            if (accountChanged && runCatching { businessRepository.get().onboarded }.getOrDefault(false)) {
+            val pendingRestoreUid = prefs.getString("pending_restore_uid", null)
+            // A pending transition remains account-isolated across retries and process restarts.
+            val accountChanged = (previousUid != null && previousUid != uid) || pendingRestoreUid != null
+            if (accountChanged && pendingRestoreUid == null && previousUid != null &&
+                runCatching { businessRepository.get().onboarded }.getOrDefault(false)
+            ) {
                 val oldArchive = File(context.filesDir, "account-backups/$previousUid.zip")
                 backupManager.exportToFile(oldArchive, ownerUid = previousUid)
+            }
+            if (accountChanged && pendingRestoreUid == null) {
+                if (!prefs.edit().putString("pending_restore_uid", uid).commit()) return@withContext false
             }
             val latestUrl = objectUrl(URLEncoder.encode(uid, Charsets.UTF_8.name()) + "/latest.zip")
             val db = context.getDatabasePath(BillingDatabase.NAME)
@@ -73,9 +80,9 @@ class CloudBackupManager @Inject constructor(
                             } else {
                                 backupManager.clearLocalData()
                             }
-                            prefs.edit().putString("owner_uid", uid).commit()
+                            val committed = prefs.edit().putString("owner_uid", uid).remove("pending_restore_uid").commit()
                             restartAfterRestore()
-                            true
+                            committed
                         } else if (!runCatching { businessRepository.get().onboarded }.getOrDefault(false)) {
                             // A prior restore may have cleared the live database before it could
                             // finish. Recover this account's private local archive before onboarding.
@@ -83,8 +90,9 @@ class CloudBackupManager @Inject constructor(
                             if (cached.exists()) {
                                 backupManager.clearLocalBackups()
                                 backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
-                                prefs.edit().putString("owner_uid", uid).commit()
+                                val committed = prefs.edit().putString("owner_uid", uid).remove("pending_restore_uid").commit()
                                 restartAfterRestore()
+                                if (!committed) return@withContext false
                             } else {
                                 prefs.edit().putString("owner_uid", uid).apply()
                             }
@@ -113,9 +121,9 @@ class CloudBackupManager @Inject constructor(
                                     // visible to the newly selected account.
                                     backupManager.clearLocalBackups()
                                     backupManager.restoreFromFile(downloaded, expectedOwnerUid = uid, keepBeforeRestore = false)
-                                    prefs.edit().putString("owner_uid", uid).commit()
+                                    val committed = prefs.edit().putString("owner_uid", uid).remove("pending_restore_uid").commit()
                                     restartAfterRestore()
-                                    true
+                                    committed
                                 } catch (error: Exception) {
                                     if ((error as? RestoreFailedException)?.needsRestart == true) restartAfterRestore()
                                     false

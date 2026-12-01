@@ -64,7 +64,7 @@ Other declarations to review:
 - **Target audience:** Business utility intended for adults; not designed for children.
 - **Financial features:** Record-keeping only. FreeBills does not lend money, arrange loans, hold funds or process payments.
 - **Government/news/health:** Not a government or news app and not a health service.
-- **Data deletion:** Provide the support email and a working process to handle deletion requests.
+- **Data deletion:** In-app Settings → Account → Request account deletion and the public account-deletion page provide request paths. Support must process Firebase, Supabase and Firestore deletion using the internal runbook.
 
 ## 4. Subscription products
 
@@ -82,8 +82,11 @@ The app only enables purchase when the corresponding product is returned by Goog
 - [ ] Verify both signatures against `EXPECTED_CERT_SHA256`.
 - [ ] Confirm the AAB's upload certificate and Play App Signing certificate in Play Console.
 - [ ] Confirm package name `com.ghostgroup.freebills`, version `2.2.4`, versionCode `20204`.
-- [ ] Verify the privacy-policy URL is publicly reachable.
+- [ ] Verify the privacy-policy and account-deletion URLs are publicly reachable.
+- [ ] Configure GDPR and applicable US-state privacy messages in AdMob Privacy & messaging; test UMP consent and the privacy-options entry point.
 - [ ] Update the Play Console Data safety form and app-access instructions.
+- [ ] Upload the new 1024×500 PNG feature graphic; do not reuse the removed “No sign-up · No ads” image.
+- [ ] Test Settings → Account → Request account deletion and verify the pre-filled email includes the correct account email and Firebase UID.
 - [ ] Verify the three subscription products in Play Console; do not claim they are purchasable until active.
 - [ ] Test sign-up, sign-in, sign-out, account switching, cloud restore, offline use, invoice PDF generation, logo/signature restore, manual backup, Bluetooth printing and barcode scanning on a real Android device.
 - [ ] Test with a second account and confirm no previous account's invoices, PDFs, logo or local backup list are exposed.

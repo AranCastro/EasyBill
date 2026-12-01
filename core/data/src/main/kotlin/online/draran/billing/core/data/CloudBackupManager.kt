@@ -18,6 +18,21 @@ import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
+internal enum class CloudSyncAction { RESTORE_ACCOUNT, UPLOAD_LOCAL, RESTORE_REMOTE, REFRESH_DAILY }
+
+/** Account ownership always outranks file timestamps; never upload the previous user's local DB. */
+internal fun cloudSyncAction(
+    accountChanged: Boolean,
+    localIsNewer: Boolean,
+    onboarded: Boolean,
+    remoteIsNewer: Boolean,
+): CloudSyncAction = when {
+    accountChanged -> CloudSyncAction.RESTORE_ACCOUNT
+    localIsNewer && onboarded -> CloudSyncAction.UPLOAD_LOCAL
+    remoteIsNewer -> CloudSyncAction.RESTORE_REMOTE
+    else -> CloudSyncAction.REFRESH_DAILY
+}
+
 /** Account-scoped Supabase Storage backup using Firebase Third-Party Auth. */
 @Singleton
 class CloudBackupManager @Inject constructor(
@@ -79,11 +94,8 @@ class CloudBackupManager @Inject constructor(
                         val onboarded = runCatching { businessRepository.get().onboarded }.getOrDefault(false)
                         val localIsNewer = localStamp > 0L && localStamp > remoteStamp + 2_000L
                         val remoteIsNewer = !onboarded || (remoteStamp > 0L && remoteStamp > localStamp + 2_000L)
-                        when {
-                            // Account isolation takes precedence over file timestamps. The local
-                            // database still belongs to the previous account until the new account's
-                            // remote archive has been restored successfully.
-                            accountChanged -> {
+                        when (cloudSyncAction(accountChanged, localIsNewer, onboarded, remoteIsNewer)) {
+                            CloudSyncAction.RESTORE_ACCOUNT -> {
                                 val downloaded = download(latestUrl, token) ?: return@withContext false
                                 try {
                                     backupManager.restoreFromFile(downloaded)
@@ -97,7 +109,7 @@ class CloudBackupManager @Inject constructor(
                                     downloaded.delete()
                                 }
                             }
-                            localIsNewer && onboarded -> {
+                            CloudSyncAction.UPLOAD_LOCAL -> {
                                 val backup = makeBackup()
                                 val uploaded = upload(latestUrl, backup, token)
                                 if (uploaded) {
@@ -107,7 +119,7 @@ class CloudBackupManager @Inject constructor(
                                 backup.delete()
                                 uploaded
                             }
-                            remoteIsNewer -> {
+                            CloudSyncAction.RESTORE_REMOTE -> {
                                 val downloaded = download(latestUrl, token) ?: return@withContext false
                                 try {
                                     backupManager.restoreFromFile(downloaded)
@@ -122,7 +134,7 @@ class CloudBackupManager @Inject constructor(
                                     downloaded.delete()
                                 }
                             }
-                            else -> {
+                            CloudSyncAction.REFRESH_DAILY -> {
                                 val backup = makeBackup()
                                 val dailyUploaded = try {
                                     uploadDailyIfMissing(uid, backup, token)

@@ -23,11 +23,13 @@ internal enum class CloudSyncAction { RESTORE_ACCOUNT, UPLOAD_LOCAL, RESTORE_REM
 /** Account ownership always outranks file timestamps; never upload the previous user's local DB. */
 internal fun cloudSyncAction(
     accountChanged: Boolean,
+    restorePending: Boolean,
     localIsNewer: Boolean,
     onboarded: Boolean,
     remoteIsNewer: Boolean,
 ): CloudSyncAction = when {
     accountChanged -> CloudSyncAction.RESTORE_ACCOUNT
+    restorePending -> CloudSyncAction.RESTORE_REMOTE
     localIsNewer && onboarded -> CloudSyncAction.UPLOAD_LOCAL
     remoteIsNewer -> CloudSyncAction.RESTORE_REMOTE
     else -> CloudSyncAction.REFRESH_DAILY
@@ -45,7 +47,9 @@ class CloudBackupManager @Inject constructor(
 
     /** True only when this install previously completed account-scoped restore/backup for this UID. */
     fun hasVerifiedOwner(uid: String): Boolean =
-        prefs.getString("owner_uid", null) == uid && prefs.getString("pending_restore_uid", null) == null
+        prefs.getString("owner_uid", null) == uid &&
+            prefs.getString("pending_restore_uid", null) == null &&
+            !prefs.getBoolean("pending_account_switch", false)
 
     suspend fun sync(): Boolean = mutex.withLock {
         withContext(Dispatchers.IO) {
@@ -55,16 +59,21 @@ class CloudBackupManager @Inject constructor(
             val uid = user.uid
             val previousUid = prefs.getString("owner_uid", null)
             val pendingRestoreUid = prefs.getString("pending_restore_uid", null)
-            // A pending transition remains account-isolated across retries and process restarts.
-            val accountChanged = (previousUid != null && previousUid != uid) || pendingRestoreUid != null
-            if (accountChanged && pendingRestoreUid == null && previousUid != null &&
+            val pendingAccountSwitch = prefs.getBoolean("pending_account_switch", false)
+            // A pending restore blocks local uploads until the selected account's archive is verified.
+            val accountChanged = (previousUid != null && previousUid != uid) ||
+                pendingAccountSwitch || (pendingRestoreUid != null && pendingRestoreUid != uid)
+            val restorePending = pendingRestoreUid == uid && !pendingAccountSwitch
+            if (accountChanged && !pendingAccountSwitch && previousUid != null &&
                 runCatching { businessRepository.get().onboarded }.getOrDefault(false)
             ) {
                 val oldArchive = File(context.filesDir, "account-backups/$previousUid.zip")
                 backupManager.exportToFile(oldArchive, ownerUid = previousUid)
             }
-            if (accountChanged && pendingRestoreUid == null) {
-                if (!prefs.edit().putString("pending_restore_uid", uid).commit()) return@withContext false
+            if (accountChanged) {
+                val editor = prefs.edit().putString("pending_restore_uid", uid)
+                if (!pendingAccountSwitch) editor.putBoolean("pending_account_switch", true)
+                if (!editor.commit()) return@withContext false
             }
             val latestUrl = objectUrl(URLEncoder.encode(uid, Charsets.UTF_8.name()) + "/latest.zip")
             val db = context.getDatabasePath(BillingDatabase.NAME)
@@ -86,14 +95,20 @@ class CloudBackupManager @Inject constructor(
                             } else {
                                 backupManager.clearLocalData()
                             }
-                            val committed = prefs.edit().putString("owner_uid", uid).remove("pending_restore_uid").commit()
+                            val committed = prefs.edit()
+                                .putString("owner_uid", uid)
+                                .remove("pending_restore_uid")
+                                .putBoolean("pending_account_switch", false)
+                                .commit()
                             restartAfterRestore()
                             committed
                         } else if (!runCatching { businessRepository.get().onboarded }.getOrDefault(false)) {
-                            // A prior restore may have cleared the live database before it could
-                            // finish. Recover this account's private local archive before onboarding.
+                            // Recover this account's private local archive before allowing onboarding.
                             val cached = File(context.filesDir, "account-backups/$uid.zip")
                             if (cached.exists()) {
+                                if (!prefs.edit().putString("pending_restore_uid", uid).putBoolean("pending_account_switch", false).commit()) {
+                                    return@withContext false
+                                }
                                 backupManager.clearLocalBackups()
                                 try {
                                     backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
@@ -101,11 +116,19 @@ class CloudBackupManager @Inject constructor(
                                     if ((error as? RestoreFailedException)?.needsRestart == true) restartAfterRestore()
                                     throw error
                                 }
-                                val committed = prefs.edit().putString("owner_uid", uid).remove("pending_restore_uid").commit()
+                                val committed = prefs.edit()
+                                    .putString("owner_uid", uid)
+                                    .remove("pending_restore_uid")
+                                    .putBoolean("pending_account_switch", false)
+                                    .commit()
                                 restartAfterRestore()
                                 if (!committed) return@withContext false
                             } else {
-                                prefs.edit().putString("owner_uid", uid).apply()
+                                prefs.edit()
+                                    .putString("owner_uid", uid)
+                                    .remove("pending_restore_uid")
+                                    .putBoolean("pending_account_switch", false)
+                                    .apply()
                             }
                             true
                         } else {
@@ -124,7 +147,7 @@ class CloudBackupManager @Inject constructor(
                         val onboarded = runCatching { businessRepository.get().onboarded }.getOrDefault(false)
                         val localIsNewer = localStamp > 0L && localStamp > remoteStamp + 2_000L
                         val remoteIsNewer = !onboarded || (remoteStamp > 0L && remoteStamp > localStamp + 2_000L)
-                        when (cloudSyncAction(accountChanged, localIsNewer, onboarded, remoteIsNewer)) {
+                        when (cloudSyncAction(accountChanged, restorePending, localIsNewer, onboarded, remoteIsNewer)) {
                             CloudSyncAction.RESTORE_ACCOUNT -> {
                                 val downloaded = download(latestUrl, token) ?: return@withContext false
                                 try {
@@ -132,7 +155,11 @@ class CloudBackupManager @Inject constructor(
                                     // visible to the newly selected account.
                                     backupManager.clearLocalBackups()
                                     backupManager.restoreFromFile(downloaded, expectedOwnerUid = uid, keepBeforeRestore = false)
-                                    val committed = prefs.edit().putString("owner_uid", uid).remove("pending_restore_uid").commit()
+                                    val committed = prefs.edit()
+                                        .putString("owner_uid", uid)
+                                        .remove("pending_restore_uid")
+                                        .putBoolean("pending_account_switch", false)
+                                        .commit()
                                     restartAfterRestore()
                                     committed
                                 } catch (error: Exception) {
@@ -153,13 +180,22 @@ class CloudBackupManager @Inject constructor(
                                 uploaded
                             }
                             CloudSyncAction.RESTORE_REMOTE -> {
+                                if (!restorePending && !prefs.edit()
+                                        .putString("pending_restore_uid", uid)
+                                        .putBoolean("pending_account_switch", false)
+                                        .commit()
+                                ) return@withContext false
                                 val downloaded = download(latestUrl, token) ?: return@withContext false
                                 try {
                                     backupManager.restoreFromFile(downloaded, expectedOwnerUid = uid)
                                     uploadDailyIfMissing(uid, downloaded, token)
-                                    prefs.edit().putString("owner_uid", uid).apply()
+                                    val committed = prefs.edit()
+                                        .putString("owner_uid", uid)
+                                        .remove("pending_restore_uid")
+                                        .putBoolean("pending_account_switch", false)
+                                        .commit()
                                     restartAfterRestore()
-                                    true
+                                    committed
                                 } catch (error: Exception) {
                                     if ((error as? RestoreFailedException)?.needsRestart == true) restartAfterRestore()
                                     false

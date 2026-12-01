@@ -80,9 +80,14 @@ jobs:
           ACTUAL_APK="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           ACTUAL_AAB="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
-          test -n "$ACTUAL_APK" && test -n "$ACTUAL_AAB" && test -n "$EXPECTED"
-          test "$ACTUAL_APK" = "$EXPECTED"
-          test "$ACTUAL_AAB" = "$EXPECTED"
+          test -n "$ACTUAL_APK" || { echo "::error::Could not extract APK signing certificate SHA-256."; "$APKSIGNER" verify --print-certs "$APK"; exit 1; }
+          test -n "$ACTUAL_AAB" || { echo "::error::Could not extract AAB signing certificate SHA-256."; keytool -printcert -jarfile "$AAB"; exit 1; }
+          test -n "$EXPECTED" || { echo "::error::Expected certificate fingerprint is empty."; exit 1; }
+          echo "APK signer SHA-256: $ACTUAL_APK"
+          echo "AAB signer SHA-256: $ACTUAL_AAB"
+          echo "Configured upload certificate SHA-256: $EXPECTED"
+          test "$ACTUAL_APK" = "$EXPECTED" || { echo "::error::APK signing certificate does not match the configured existing Play upload certificate."; exit 1; }
+          test "$ACTUAL_AAB" = "$EXPECTED" || { echo "::error::AAB signing certificate does not match the configured existing Play upload certificate."; exit 1; }
           jarsigner -verify "$AAB" >/dev/null
 
       - name: Upload signed release APK and AAB

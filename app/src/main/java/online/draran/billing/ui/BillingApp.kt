@@ -128,6 +128,8 @@ fun BillingApp(
     versionName: String,
     businessType: BusinessType = BusinessType.RETAIL,
     onSignOut: () -> Unit = {},
+    privacyOptionsRequired: Boolean = false,
+    onPrivacyOptions: () -> Unit = {},
 ) {
     val nav = rememberNavController()
     val backStackEntry by nav.currentBackStackEntryAsState()
@@ -440,6 +442,8 @@ fun BillingApp(
                     onPrinter = { nav.go(NavPrinter) },
                     onBackup = { nav.go(NavBackup) },
                     onSignOut = onSignOut,
+                    privacyOptionsRequired = privacyOptionsRequired,
+                    onPrivacyOptions = onPrivacyOptions,
                 )
             }
             composable<NavBusinessProfile> { BusinessProfileRoute(onBack = { nav.back() }) }

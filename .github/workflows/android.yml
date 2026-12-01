@@ -35,10 +35,18 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # A release must never silently fall back to an unsigned APK/AAB.
+      - name: Require the existing Play upload signing key
+        run: |
+          test -n "$RELEASE_KEYSTORE_BASE64" || { echo "::error::Missing RELEASE_KEYSTORE_BASE64 GitHub Actions secret."; exit 1; }
+          test -n "$RELEASE_KEY_ALIAS" || { echo "::error::Missing RELEASE_KEY_ALIAS GitHub Actions secret."; exit 1; }
+          test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Missing RELEASE_STORE_PASSWORD GitHub Actions secret."; exit 1; }
+          test -n "$RELEASE_KEY_PASSWORD" || { echo "::error::Missing RELEASE_KEY_PASSWORD GitHub Actions secret."; exit 1; }
+          test -n "$EXPECTED_CERT_SHA256" || { echo "::error::Missing EXPECTED_CERT_SHA256 GitHub Actions secret."; exit 1; }
+
       # Use the existing Play upload key supplied through protected GitHub Actions secrets.
       # Never create or rotate a signing key in CI.
       - name: Configure release signing
-        if: ${{ env.RELEASE_KEYSTORE_BASE64 != '' }}
         run: |
           test -n "$RELEASE_KEY_ALIAS"
           test -n "$RELEASE_STORE_PASSWORD"
@@ -46,6 +54,7 @@ jobs:
           test -n "$EXPECTED_CERT_SHA256"
           echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/freebills-upload.jks"
           test -s "$RUNNER_TEMP/freebills-upload.jks"
+          keytool -list -keystore "$RUNNER_TEMP/freebills-upload.jks" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
           echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/freebills-upload.jks" >> "$GITHUB_ENV"
 
       # Build debug APK and release APK/AAB. Release outputs are signed only when
@@ -81,16 +90,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: freebills-release-signed
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
-          if-no-files-found: error
-
-      - name: Upload unsigned release APK and AAB
-        if: ${{ env.RELEASE_KEYSTORE_BASE64 == '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: freebills-release-unsigned
           path: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab

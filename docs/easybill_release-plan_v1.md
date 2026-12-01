@@ -129,9 +129,9 @@ Updated repository files:
 - `fastlane/metadata/android/en-IN/changelogs/20204.txt`
 
 The configured public URLs are:
-- Privacy: `https://luckyorg04-bit.github.io/EasyBill/privacy-policy.html`
-- Terms: `https://luckyorg04-bit.github.io/EasyBill/terms-and-conditions.html`
-- Account deletion: `https://luckyorg04-bit.github.io/EasyBill/account-deletion.html`
+- Privacy: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/privacy-policy.html`
+- Terms: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/terms-and-conditions.html`
+- Account deletion: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html`
 
 The `.github/workflows/deploy-legal-pages.yml` workflow publishes these pages from `release/freebills-2.2.3` after the PR is merged. Verify all three URLs are publicly reachable after the Pages deployment. The Play feature graphic is supplied as a 1024×500 PNG separately; the old false-claim PNG was removed from the repository and the SVG source remains at `fastlane/metadata/android/en-IN/images/featureGraphic.svg`.
 

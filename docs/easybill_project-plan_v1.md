@@ -1,4 +1,6 @@
-# EasyBill — Project Plan (v1)
+# FreeBills — Historical Project Plan (v1)
+
+> Historical planning assumptions. The current implementation now includes Firebase Authentication, private Supabase Storage backup/restore, AdMob and optional Google Play Billing. See the current README and release runbook for shipped behavior.
 
 An offline-first billing and inventory app for Android, aimed at small Indian
 businesses (retail shops, wholesalers, service providers). Functional reference:

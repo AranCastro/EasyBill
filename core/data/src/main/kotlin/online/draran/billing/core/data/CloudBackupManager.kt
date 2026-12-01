@@ -44,7 +44,8 @@ class CloudBackupManager @Inject constructor(
     private val prefs = context.getSharedPreferences("freebills_cloud_backup", Context.MODE_PRIVATE)
 
     /** True only when this install previously completed account-scoped restore/backup for this UID. */
-    fun hasVerifiedOwner(uid: String): Boolean = prefs.getString("owner_uid", null) == uid
+    fun hasVerifiedOwner(uid: String): Boolean =
+        prefs.getString("owner_uid", null) == uid && prefs.getString("pending_restore_uid", null) == null
 
     suspend fun sync(): Boolean = mutex.withLock {
         withContext(Dispatchers.IO) {

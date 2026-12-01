@@ -17,6 +17,12 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+      EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +35,21 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Build installable debug APK and release outputs before the longer test suite.
+      # Use the existing Play upload key supplied through protected GitHub Actions secrets.
+      # Never create or rotate a signing key in CI.
+      - name: Configure release signing
+        if: ${{ env.RELEASE_KEYSTORE_BASE64 != '' }}
+        run: |
+          test -n "$RELEASE_KEY_ALIAS"
+          test -n "$RELEASE_STORE_PASSWORD"
+          test -n "$RELEASE_KEY_PASSWORD"
+          test -n "$EXPECTED_CERT_SHA256"
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/freebills-upload.jks"
+          test -s "$RUNNER_TEMP/freebills-upload.jks"
+          echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/freebills-upload.jks" >> "$GITHUB_ENV"
+
+      # Build debug APK and release APK/AAB. Release outputs are signed only when
+      # the existing upload keystore and its protected secrets are configured.
       - name: Build debug APK and release bundle
         run: ./gradlew assembleDebug assembleRelease bundleRelease
 
@@ -40,7 +60,34 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+      - name: Verify release APK and AAB signing certificate
+        if: ${{ env.RELEASE_KEYSTORE_BASE64 != '' }}
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
+          test -n "$APK" && test -n "$AAB"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          ACTUAL_APK="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          ACTUAL_AAB="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test -n "$ACTUAL_APK" && test -n "$ACTUAL_AAB" && test -n "$EXPECTED"
+          test "$ACTUAL_APK" = "$EXPECTED"
+          test "$ACTUAL_AAB" = "$EXPECTED"
+          jarsigner -verify "$AAB" >/dev/null
+
+      - name: Upload signed release APK and AAB
+        if: ${{ env.RELEASE_KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebills-release-signed
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+
       - name: Upload unsigned release APK and AAB
+        if: ${{ env.RELEASE_KEYSTORE_BASE64 == '' }}
         uses: actions/upload-artifact@v4
         with:
           name: freebills-release-unsigned

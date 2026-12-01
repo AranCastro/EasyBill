@@ -56,7 +56,7 @@ class CloudBackupManager @Inject constructor(
             val accountChanged = previousUid != null && previousUid != uid
             if (accountChanged && runCatching { businessRepository.get().onboarded }.getOrDefault(false)) {
                 val oldArchive = File(context.filesDir, "account-backups/$previousUid.zip")
-                backupManager.exportToFile(oldArchive)
+                backupManager.exportToFile(oldArchive, ownerUid = previousUid)
             }
             val latestUrl = objectUrl(URLEncoder.encode(uid, Charsets.UTF_8.name()) + "/latest.zip")
             val db = context.getDatabasePath(BillingDatabase.NAME)
@@ -69,7 +69,7 @@ class CloudBackupManager @Inject constructor(
                             val cached = File(context.filesDir, "account-backups/$uid.zip")
                             backupManager.clearLocalData()
                             if (cached.exists()) {
-                                backupManager.restoreFromFile(cached, keepBeforeRestore = false)
+                                backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
                             }
                             prefs.edit().putString("owner_uid", uid).commit()
                             restartAfterRestore()
@@ -79,7 +79,7 @@ class CloudBackupManager @Inject constructor(
                             // finish. Recover this account's private local archive before onboarding.
                             val cached = File(context.filesDir, "account-backups/$uid.zip")
                             if (cached.exists()) {
-                                backupManager.restoreFromFile(cached, keepBeforeRestore = false)
+                                backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
                                 prefs.edit().putString("owner_uid", uid).commit()
                                 restartAfterRestore()
                             } else {
@@ -87,7 +87,7 @@ class CloudBackupManager @Inject constructor(
                             }
                             true
                         } else {
-                            val backup = makeBackup()
+                            val backup = makeBackup(uid)
                             val uploaded = upload(latestUrl, backup, token)
                             if (uploaded) {
                                 uploadDailyIfMissing(uid, backup, token)
@@ -109,7 +109,7 @@ class CloudBackupManager @Inject constructor(
                                     // The previous account's local auto-backups must not remain
                                     // visible to the newly selected account.
                                     backupManager.clearLocalData()
-                                    backupManager.restoreFromFile(downloaded, keepBeforeRestore = false)
+                                    backupManager.restoreFromFile(downloaded, expectedOwnerUid = uid, keepBeforeRestore = false)
                                     prefs.edit().putString("owner_uid", uid).commit()
                                     restartAfterRestore()
                                     true
@@ -121,7 +121,7 @@ class CloudBackupManager @Inject constructor(
                                 }
                             }
                             CloudSyncAction.UPLOAD_LOCAL -> {
-                                val backup = makeBackup()
+                                val backup = makeBackup(uid)
                                 val uploaded = upload(latestUrl, backup, token)
                                 if (uploaded) {
                                     uploadDailyIfMissing(uid, backup, token)
@@ -133,7 +133,7 @@ class CloudBackupManager @Inject constructor(
                             CloudSyncAction.RESTORE_REMOTE -> {
                                 val downloaded = download(latestUrl, token) ?: return@withContext false
                                 try {
-                                    backupManager.restoreFromFile(downloaded)
+                                    backupManager.restoreFromFile(downloaded, expectedOwnerUid = uid)
                                     uploadDailyIfMissing(uid, downloaded, token)
                                     prefs.edit().putString("owner_uid", uid).apply()
                                     restartAfterRestore()
@@ -146,7 +146,7 @@ class CloudBackupManager @Inject constructor(
                                 }
                             }
                             CloudSyncAction.REFRESH_DAILY -> {
-                                val backup = makeBackup()
+                                val backup = makeBackup(uid)
                                 val dailyUploaded = try {
                                     uploadDailyIfMissing(uid, backup, token)
                                 } finally {
@@ -165,9 +165,9 @@ class CloudBackupManager @Inject constructor(
         }
     }
 
-    private suspend fun makeBackup(): File {
+    private suspend fun makeBackup(uid: String): File {
         val file = File(context.cacheDir, "freebills-cloud-" + System.currentTimeMillis() + ".zip")
-        backupManager.exportToFile(file)
+        backupManager.exportToFile(file, ownerUid = uid)
         return file
     }
 

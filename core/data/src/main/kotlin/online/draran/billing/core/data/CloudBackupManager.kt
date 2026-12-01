@@ -77,7 +77,12 @@ class CloudBackupManager @Inject constructor(
                             val cached = File(context.filesDir, "account-backups/$uid.zip")
                             backupManager.clearLocalBackups()
                             if (cached.exists()) {
-                                backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
+                                try {
+                                    backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
+                                } catch (error: Exception) {
+                                    if ((error as? RestoreFailedException)?.needsRestart == true) restartAfterRestore()
+                                    throw error
+                                }
                             } else {
                                 backupManager.clearLocalData()
                             }
@@ -90,7 +95,12 @@ class CloudBackupManager @Inject constructor(
                             val cached = File(context.filesDir, "account-backups/$uid.zip")
                             if (cached.exists()) {
                                 backupManager.clearLocalBackups()
-                                backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
+                                try {
+                                    backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
+                                } catch (error: Exception) {
+                                    if ((error as? RestoreFailedException)?.needsRestart == true) restartAfterRestore()
+                                    throw error
+                                }
                                 val committed = prefs.edit().putString("owner_uid", uid).remove("pending_restore_uid").commit()
                                 restartAfterRestore()
                                 if (!committed) return@withContext false

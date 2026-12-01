@@ -57,17 +57,9 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/freebills-upload.jks" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
           echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/freebills-upload.jks" >> "$GITHUB_ENV"
 
-      # Build debug APK and release APK/AAB. Release outputs are signed only when
-      # the existing upload keystore and its protected secrets are configured.
-      - name: Build debug APK and release bundle
-        run: ./gradlew assembleDebug assembleRelease bundleRelease
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: freebills-latest-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      # Build only the signed production variants. No distributable debug APK is generated.
+      - name: Build release APK and AAB
+        run: ./gradlew assembleRelease bundleRelease
 
       - name: Verify release APK and AAB signing certificate
         if: ${{ env.RELEASE_KEYSTORE_BASE64 != '' }}
@@ -89,16 +81,6 @@ jobs:
           test "$ACTUAL_APK" = "$EXPECTED" || { echo "::error::APK signing certificate does not match the configured existing Play upload certificate."; exit 1; }
           test "$ACTUAL_AAB" = "$EXPECTED" || { echo "::error::AAB signing certificate does not match the configured existing Play upload certificate."; exit 1; }
           jarsigner -verify "$AAB" >/dev/null
-
-      - name: Upload signed release APK and AAB
-        if: ${{ env.RELEASE_KEYSTORE_BASE64 != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: freebills-release-signed
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
-          if-no-files-found: error
 
       - name: Unit and screenshot tests
         run: ./gradlew testDebugUnitTest :core:model:test :core:common:test
@@ -123,3 +105,15 @@ jobs:
           name: screenshots
           path: "**/build/outputs/roborazzi/"
           if-no-files-found: ignore
+
+      # Release files are published only after signing, tests, and lint all pass.
+      - name: Upload signed release APK and AAB
+        if: ${{ success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebills-release-signed
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+

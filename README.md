@@ -202,8 +202,13 @@ decisions needed before the first public release are in
   ([LICENSE](LICENSE)). The applicable upstream MIT copyright notice is preserved in LICENSE as required by its licence terms.
 - **Privacy policy:** [docs/legal/privacy-policy.html](docs/legal/privacy-policy.html)
   (Markdown copy: [docs/privacy-policy.md](docs/privacy-policy.md)). The policy
-  describes Firebase account sign-in, private Supabase backup archives, AdMob
-  advertising and optional Google Play subscriptions.
+  describes Firebase account sign-in, private Supabase backup archives, AdMob/UMP
+  consent handling, optional Google Play subscriptions and account deletion.
+- **Account deletion:** [docs/legal/account-deletion.html](docs/legal/account-deletion.html)
+  (support procedure: [docs/legal/account-deletion-procedure.md](docs/legal/account-deletion-procedure.md)).
+- **Play feature graphic source:** [featureGraphic.svg](fastlane/metadata/android/en-IN/images/featureGraphic.svg).
+  Upload the supplied 1024×500 PNG separately in Play Console; the obsolete
+  “No sign-up · No ads” graphic has been removed.
 - **Publisher:** Ghost Group of Industries · Lucky Dubey · lucky.org04@gmail.com
 - Inter font: SIL Open Font License 1.1 (`core/designsystem/FONT_LICENSE_Inter.txt`)
 - Phosphor Icons: MIT (`core/designsystem/ICONS_LICENSE_Phosphor.txt`)

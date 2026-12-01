@@ -84,6 +84,15 @@ class BackupManager @Inject constructor(
         listOf("", "-wal", "-shm", "-journal").forEach { suffix -> File(database.path + suffix).delete() }
         File(context.filesDir, BrandingManager.DIR).deleteRecursively()
         File(context.filesDir, PDF_DIR).deleteRecursively()
+        clearLocalBackupsNow()
+    }
+
+    /** Removes only the visible local snapshots; used before switching accounts without touching the live DB. */
+    suspend fun clearLocalBackups() = withContext(Dispatchers.IO) {
+        clearLocalBackupsNow()
+    }
+
+    private fun clearLocalBackupsNow() {
         // These archives contain complete business databases. Never expose a previous
         // account's automatic or before-restore snapshots in the next account's backup list.
         autoDir.deleteRecursively()

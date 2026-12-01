@@ -14,6 +14,7 @@
 
 <h2>Service and account</h2>
 <p>FreeBills is a billing and business-management tool for invoices, estimates, stock, customers, suppliers, payments, expenses and reports. Account sign-in is provided through Firebase Authentication. An account is required for cloud backup and restore. Local business records are stored on the device and can be used offline after sign-in, subject to account-verification requirements.</p>
+<p>You can request account deletion from Settings → Account → Request account deletion or from the public <a href="account-deletion.html">FreeBills account deletion page</a>. Support verifies the request and deletes the Firebase account and associated cloud backup objects. Local device data and manual backup files must be deleted separately by you. Active Google Play subscriptions must be cancelled separately.</p>
 
 <h2>Cloud backup and local records</h2>
 <p>FreeBills can create account-scoped ZIP backup archives and store them in a private Supabase Storage bucket. The archive may contain the business database, invoice PDFs, logo and signature files. Backup and restore require internet access. The feature provides snapshot backup and restore, not real-time multi-device row-level synchronisation. Backup availability can be affected by network connectivity, device storage, provider availability and file-size limits.</p>

@@ -206,6 +206,8 @@ decisions needed before the first public release are in
   consent handling, optional Google Play subscriptions and account deletion.
 - **Account deletion:** [docs/legal/account-deletion.html](docs/legal/account-deletion.html)
   (support procedure: [docs/legal/account-deletion-procedure.md](docs/legal/account-deletion-procedure.md)).
+  The public request URL is `https://luckyorg04-bit.github.io/EasyBill/account-deletion.html`;
+  GitHub Pages deploys the privacy, terms and deletion pages from the release branch.
 - **Play feature graphic source:** [featureGraphic.svg](fastlane/metadata/android/en-IN/images/featureGraphic.svg).
   Upload the supplied 1024×500 PNG separately in Play Console; the obsolete
   “No sign-up · No ads” graphic has been removed.

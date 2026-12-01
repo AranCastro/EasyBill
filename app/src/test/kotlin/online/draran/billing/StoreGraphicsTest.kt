@@ -123,7 +123,7 @@ class StoreScreenshotsTest {
         compose.activityRule.scenario.recreate()
         compose.waitForIdle()
         try {
-            waitForText("Sharma Stores", timeout = 30_000)
+            waitForText("Today's sales", timeout = 30_000)
         } catch (failure: Throwable) {
             compose.onRoot().printToLog("STORE_SCREEN_START_FAILURE")
             throw failure

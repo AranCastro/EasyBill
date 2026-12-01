@@ -37,6 +37,6 @@ Sales and purchase registers, profit and loss, day book, cash book, item-wise sa
 • Optional app lock with your phone's screen lock or fingerprint
 
 <b>Ads and subscriptions</b>
-The free version may show ads. Optional Google Play subscriptions provide an ad-free experience; available plans and prices are shown in the app.
+The free version may show ads. Optional Google Play subscriptions, where available, provide an ad-free experience; plans and prices are shown in the app.
 
 Free and open source under the MIT licence. Published by Ghost Group of Industries. Publisher: Lucky Dubey. Support: lucky.org04@gmail.com.

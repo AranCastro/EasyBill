@@ -40,7 +40,7 @@ The Android CI workflow runs on pull requests and release-branch updates. It:
 
 The workflow uses `--no-configuration-cache` because the Android build currently has a native-library task that cannot be safely serialized by Gradle's configuration cache. It retries transient dependency-resolution failures such as Maven Central HTTP 429 responses.
 
-The test task name `testDebugUnitTest` runs the JVM/Robolectric test variant; it does **not** publish a debug APK. No debug APK is uploaded as a release artifact.
+The test task name `testReleaseUnitTest` runs the release JVM/Robolectric test variant; it does not build or publish a debug APK. No debug APK is uploaded as a release artifact.
 
 ## 3. Current release validation gates
 
@@ -129,8 +129,8 @@ Verify the URL is publicly reachable after Pages deployment. Update the Play Con
 From the repository root, with the existing release signing environment configured:
 
 ```bash
-./gradlew --no-configuration-cache testDebugUnitTest :core:model:test :core:common:test
-./gradlew --no-configuration-cache lintDebug
+./gradlew --no-configuration-cache testReleaseUnitTest :core:model:test :core:common:test
+./gradlew --no-configuration-cache lintRelease
 ./gradlew --no-configuration-cache assembleRelease bundleRelease
 ```
 

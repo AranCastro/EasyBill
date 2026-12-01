@@ -1,1 +1,1 @@
-Free GST billing, stock, payments and reports for Indian shops. Works offline.
+GST billing, stock, payments, reports and cloud backup for Indian businesses.

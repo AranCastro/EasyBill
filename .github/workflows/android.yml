@@ -22,7 +22,7 @@ jobs:
       RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
       RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
       RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-      EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+      EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
     steps:
       - uses: actions/checkout@v4
 

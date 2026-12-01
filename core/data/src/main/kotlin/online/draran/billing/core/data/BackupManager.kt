@@ -166,6 +166,8 @@ class BackupManager @Inject constructor(
         var dbOk = false
         val branding = mutableMapOf<String, ByteArray>()
         val pdfs = mutableMapOf<String, ByteArray>()
+        val brandingStage = File(context.filesDir, "${BrandingManager.DIR}.restore-new")
+        val pdfStage = File(context.filesDir, "$PDF_DIR.restore-new")
         try {
             ZipInputStream(input.buffered()).use { zip ->
                 while (true) {
@@ -193,6 +195,11 @@ class BackupManager @Inject constructor(
             }
             if (!manifestOk || !dbOk) error("This is not a FreeBills backup file")
             checkDatabase(temp)
+
+            // Stage every account asset before touching the live database or existing files.
+            listOf(brandingStage, pdfStage).forEach { it.deleteRecursively(); it.mkdirs() }
+            branding.forEach { (name, bytes) -> File(brandingStage, name).writeBytes(bytes) }
+            pdfs.forEach { (name, bytes) -> File(pdfStage, name).writeBytes(bytes) }
 
             val dbFile = context.getDatabasePath(BillingDatabase.NAME)
             val staged = File(dbFile.parentFile, "restore-staging.db")
@@ -231,36 +238,52 @@ class BackupManager @Inject constructor(
                 staged.delete()
             }
 
-            // Branding and generated invoice PDFs are restored after the database swap.
-            runCatching {
+            // Directory swaps are same-filesystem renames. Keep old folders until both
+            // replacements succeed, so a failed second swap can roll back the first.
+            try {
                 val brandingDir = File(context.filesDir, BrandingManager.DIR)
-                val fresh = File(context.filesDir, BrandingManager.DIR + ".new").apply { deleteRecursively(); mkdirs() }
-                branding.forEach { (name, bytes) -> File(fresh, name).writeBytes(bytes) }
-                brandingDir.deleteRecursively()
-                if (!fresh.renameTo(brandingDir)) {
-                    brandingDir.mkdirs()
-                    fresh.listFiles()?.forEach { it.copyTo(File(brandingDir, it.name), overwrite = true) }
-                    fresh.deleteRecursively()
-                }
-            }
-            // Replace the PDF directory even when the backup contains no PDFs. Otherwise
-            // PDFs belonging to the previous account/device state can survive a restore.
-            runCatching {
                 val pdfDir = File(context.filesDir, PDF_DIR)
-                val fresh = File(context.filesDir, PDF_DIR + ".new").apply { deleteRecursively(); mkdirs() }
-                pdfs.forEach { (name, bytes) -> File(fresh, name).writeBytes(bytes) }
-                pdfDir.deleteRecursively()
-                if (!fresh.renameTo(pdfDir)) {
-                    pdfDir.mkdirs()
-                    fresh.listFiles()?.forEach { it.copyTo(File(pdfDir, it.name), overwrite = true) }
-                    fresh.deleteRecursively()
+                val oldBranding = swapDirectory(brandingDir, brandingStage)
+                val oldPdfs = try {
+                    swapDirectory(pdfDir, pdfStage)
+                } catch (error: Exception) {
+                    rollbackDirectory(brandingDir, oldBranding)
+                    throw error
                 }
+                oldBranding?.deleteRecursively()
+                oldPdfs?.deleteRecursively()
+            } catch (error: Exception) {
+                throw RestoreFailedException(
+                    "The database was restored but its logo, signature or invoice files could not be replaced. Reopen FreeBills to retry the restore.",
+                    needsRestart = true,
+                    cause = error,
+                )
             }
         } finally {
             temp.delete()
             File(temp.path + "-wal").delete()
             File(temp.path + "-shm").delete()
             File(temp.path + "-journal").delete()
+            brandingStage.deleteRecursively()
+            pdfStage.deleteRecursively()
+        }
+    }
+
+    private fun swapDirectory(target: File, staged: File): File? {
+        val backup = File(target.parentFile, target.name + ".restore-old-" + System.currentTimeMillis())
+        val hadTarget = target.exists()
+        if (hadTarget && !target.renameTo(backup)) error("Could not stage existing folder: ${target.name}")
+        if (!staged.renameTo(target)) {
+            if (hadTarget && !backup.renameTo(target)) error("Could not roll back folder: ${target.name}")
+            error("Could not replace folder: ${target.name}")
+        }
+        return backup.takeIf { hadTarget }
+    }
+
+    private fun rollbackDirectory(target: File, backup: File?) {
+        target.deleteRecursively()
+        if (backup != null && backup.exists() && !backup.renameTo(target)) {
+            error("Could not roll back folder: ${target.name}")
         }
     }
 

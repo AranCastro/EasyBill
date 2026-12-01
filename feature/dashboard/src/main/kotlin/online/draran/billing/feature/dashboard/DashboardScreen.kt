@@ -1,6 +1,12 @@
 package online.draran.billing.feature.dashboard
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -332,7 +338,34 @@ private fun Header(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        TextButton(onClick = onSubscription) { Text("Subscription", maxLines = 1) }
+        val crownGlow by rememberInfiniteTransition().animateFloat(
+            initialValue = 0.35f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(950),
+                repeatMode = RepeatMode.Reverse,
+            ),
+        )
+        Surface(
+            onClick = onSubscription,
+            shape = RoundedCornerShape(50),
+            color = Color(0xFFFFC857).copy(alpha = 0.12f + (0.18f * crownGlow)),
+            modifier = Modifier.padding(end = 2.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text("👑", fontSize = 19.sp)
+                Text(
+                    "Premium",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFFB77900),
+                    maxLines = 1,
+                )
+            }
+        }
         // One tap to switch between light and dark
         IconButton(onClick = onToggleTheme) {
             Icon(

@@ -93,7 +93,9 @@ Run these on at least one physical Android device before public release:
 9. Restore an older backup and verify the database, PDFs, logo and signature are consistent.
 10. Print a bill on Bluetooth thermal printer, scan a barcode, and export a report.
 11. Verify AdMob behavior and confirm a valid Play purchase disables ads. Subscription products must be active in Play Console before purchase testing.
-12. Verify the app's privacy-policy and terms links open the current public pages.
+12. Verify the app's privacy-policy, terms and account-deletion links open the current public pages.
+13. Test UMP consent on an EEA test device, confirm no ad request occurs before `canRequestAds()` is true, and verify the Privacy choices entry appears when UMP requires it.
+14. Test Settings → Account → Request account deletion and confirm the pre-filled email contains the signed-in account email and Firebase UID.
 
 The cloud backup bucket currently has a 50 MB per-object limit. Keep an eye on ZIP archive size as the business database and invoice PDFs grow.
 
@@ -108,6 +110,8 @@ Play Console must contain the matching active subscription products and offers. 
 
 The free version may show AdMob ads. Optional subscriptions, where available, provide an ad-free experience.
 
+The app uses Google UMP to refresh consent information on each real app launch. AdMob initialization, banner requests and interstitial preloading are gated by UMP's `canRequestAds()` result. A visible **Settings → Legal → Privacy choices** entry is shown when UMP requires it. Configure GDPR and applicable US-state messages in AdMob Privacy & messaging before production; code integration alone does not create the messages.
+
 ## 7. Privacy, terms and Play Console
 
 Updated repository files:
@@ -115,14 +119,21 @@ Updated repository files:
 - `docs/privacy-policy.md`
 - `docs/legal/terms-and-conditions.html`
 - `docs/terms-and-conditions.md`
+- `docs/legal/account-deletion.html`
+- `docs/legal/account-deletion-procedure.md`
+- `app/src/main/java/online/draran/billing/ui/FreeBillsConsentManager.kt`
+- `fastlane/metadata/android/en-IN/images/featureGraphic.svg`
 - `fastlane/metadata/android/en-IN/full_description.txt`
 - `fastlane/metadata/android/en-IN/short_description.txt`
 - `fastlane/metadata/android/en-IN/changelogs/20204.txt`
 
-The configured public privacy URL is:
-`https://luckyorg04-bit.github.io/EasyBill/docs/legal/privacy-policy.html`
+The configured public URLs are:
+- Privacy: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/privacy-policy.html`
+- Account deletion: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html`
 
-Verify the URL is publicly reachable after Pages deployment. Update the Play Console Data safety form and app-access instructions to disclose Firebase account data, Supabase business backups, AdMob identifiers/diagnostics, device-token registration and Google Play Billing. Do not use the old offline-only “no account / no ads / no data transfer” declarations.
+Verify both URLs are publicly reachable after Pages deployment. The Play feature graphic is supplied as a 1024×500 PNG separately; the old false-claim PNG was removed from the repository and the SVG source remains at `fastlane/metadata/android/en-IN/images/featureGraphic.svg`.
+
+Verify the URL is publicly reachable after Pages deployment. Update the Play Console Data safety form and app-access instructions to disclose Firebase account data, Supabase business backups, AdMob identifiers/diagnostics, UMP consent management, device-token registration and Google Play Billing. Publish the in-app and external account-deletion request paths and follow the support deletion runbook. Do not use the old offline-only “no account / no ads / no data transfer” declarations.
 
 ## 8. Build commands for local reproduction
 

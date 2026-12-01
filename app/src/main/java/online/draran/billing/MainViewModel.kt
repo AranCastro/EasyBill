@@ -5,16 +5,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import online.draran.billing.core.data.BackupManager
 import online.draran.billing.core.data.BusinessRepository
+import online.draran.billing.core.database.BillingDatabase
 import online.draran.billing.core.datastore.UserPreferencesRepository
 import online.draran.billing.core.model.BusinessType
 import online.draran.billing.core.model.ThemeMode
@@ -32,6 +35,7 @@ class MainViewModel @Inject constructor(
     businessRepository: BusinessRepository,
     backupManager: BackupManager,
     private val cloudBackupManager: online.draran.billing.core.data.CloudBackupManager,
+    private val database: BillingDatabase,
     allocator: online.draran.billing.core.data.Allocator,
 ) : ViewModel() {
 
@@ -91,6 +95,35 @@ class MainViewModel @Inject constructor(
         }
         // Credit and debit notes made before they could be set against bills are brought in once; safe to repeat
         viewModelScope.launch { runCatching { allocator.reallocateAll() } }
+        // Back up shortly after any business-data transaction, not only on the hourly timer.
+        // This watches every Room table so invoice, customer, item, payment, stock and profile
+        // changes all use the same complete account-scoped snapshot.
+        viewModelScope.launch {
+            database.invalidationTracker.createFlow(
+                "business",
+                "party",
+                "item",
+                "item_fts",
+                "invoice",
+                "invoice_line",
+                "payment",
+                "allocation",
+                "note_allocation",
+                "expense",
+                "stock_adjustment",
+                "doc_counter",
+                "capital_entry",
+                "cash_setup",
+                "cash_move",
+            ).collectLatest {
+                delay(CLOUD_BACKUP_DEBOUNCE_MS)
+                val signedIn = runCatching { FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
+                if (cloudReady && signedIn && businessRepository.get().onboarded) {
+                    // A failed upload leaves the local Room database untouched; the hourly pass retries it.
+                    runCatching { cloudBackupManager.sync() }
+                }
+            }
+        }
         // Daily safety copy in app storage. Checked every hour too, because a shop may keep
         // the app open all day and never restart it; the check is cheap when not due.
         viewModelScope.launch {
@@ -110,4 +143,5 @@ class MainViewModel @Inject constructor(
 }
 
 private const val BACKUP_CHECK_MS = 60 * 60 * 1000L
+private const val CLOUD_BACKUP_DEBOUNCE_MS = 1_500L
 const val LOCK_AFTER_MS = 60 * 1000L

@@ -40,7 +40,7 @@ See [Google advertising technologies](https://policies.google.com/technologies/a
 
 ## 5. Subscriptions and Google Play Billing
 
-Optional subscriptions are offered through Google Play and provide an ad-free experience. Google Play processes payment details and subscription renewals under its own terms. FreeBills receives purchase-status information needed to determine whether ads should be disabled. FreeBills does not receive your full payment card details. Manage or cancel subscriptions through Google Play.
+Where available, optional subscriptions through Google Play provide an ad-free experience. Google Play processes payment details and subscription renewals under its own terms. FreeBills receives purchase-status information needed to determine whether ads should be disabled. FreeBills does not receive your full payment card details. Manage or cancel subscriptions through Google Play.
 
 ## 6. Third-party services
 

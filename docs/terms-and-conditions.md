@@ -32,7 +32,7 @@ Tax rules and rates can change. App calculations and templates are a convenience
 
 ## 4. Ads and subscriptions
 
-The free version may display advertisements through Google AdMob. Optional subscriptions purchased through Google Play provide an ad-free experience. Subscription products, prices, renewal periods, payment, cancellation and refunds are governed by the information and terms shown by Google Play. Manage or cancel a subscription in Google Play.
+The free version may display advertisements through Google AdMob. Where available, optional subscriptions purchased through Google Play provide an ad-free experience. Subscription products, prices, renewal periods, payment, cancellation and refunds are governed by the information and terms shown by Google Play. Manage or cancel a subscription in Google Play.
 
 ## 5. Customer and supplier information
 

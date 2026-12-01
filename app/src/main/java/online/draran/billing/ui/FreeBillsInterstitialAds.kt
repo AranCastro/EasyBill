@@ -23,6 +23,11 @@ object FreeBillsInterstitialAds {
     private fun adUnitId(debug: Boolean) = if (debug) TEST_UNIT else PRODUCTION_UNIT
 
     fun start(debug: Boolean) {
+        if (
+            !FreeBillsConsentManager.canRequestAds.value ||
+            !FreeBillsSubscriptionManager.entitlementLoaded.value ||
+            FreeBillsSubscriptionManager.isPremium.value
+        ) return
         val unit = adUnitId(debug)
         InterstitialAdPreloader.start(unit, PreloadConfiguration(AdRequest.Builder(unit).build()))
         ready = true
@@ -30,7 +35,11 @@ object FreeBillsInterstitialAds {
 
     @Synchronized
     fun showAfterSave(activity: Activity, debug: Boolean) {
-        if (!FreeBillsSubscriptionManager.entitlementLoaded.value || FreeBillsSubscriptionManager.isPremium.value) return
+        if (
+            !FreeBillsConsentManager.canRequestAds.value ||
+            !FreeBillsSubscriptionManager.entitlementLoaded.value ||
+            FreeBillsSubscriptionManager.isPremium.value
+        ) return
         if (!ready || activity.isFinishing || activity.isDestroyed) return
         successfulSaves += 1
         val now = SystemClock.elapsedRealtime()

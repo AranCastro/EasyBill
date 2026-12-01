@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import online.draran.billing.BuildConfig
+import online.draran.billing.R
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -22,8 +23,6 @@ import java.util.concurrent.atomic.AtomicBoolean
  * UMP reports canRequestAds() for the current consent state.
  */
 object FreeBillsConsentManager {
-    private const val ADMOB_APP_ID = "ca-app-pub-2409245129826558~7925492280"
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val adsInitializationStarted = AtomicBoolean(false)
 
@@ -107,7 +106,7 @@ object FreeBillsConsentManager {
             try {
                 MobileAds.initialize(
                     context,
-                    InitializationConfig.Builder(ADMOB_APP_ID).build(),
+                    InitializationConfig.Builder(context.getString(R.string.admob_app_id)).build(),
                 ) {
                     AdsSdkState.markInitialized()
                     scope.launch {

@@ -2,7 +2,7 @@ name: Publish FreeBills legal pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, release/freebills-2.2.3]
     paths:
       - "docs/legal/**"
       - ".github/workflows/deploy-legal-pages.yml"
@@ -33,8 +33,9 @@ jobs:
           mkdir -p _site
           cp docs/legal/privacy-policy.html _site/privacy-policy.html
           cp docs/legal/terms-and-conditions.html _site/terms-and-conditions.html
+          cp docs/legal/account-deletion.html _site/account-deletion.html
           cat > _site/index.html <<'EOF'
-          <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreeBills Legal</title></head><body><h1>FreeBills Legal</h1><p><a href="/EasyBill/privacy-policy.html">Privacy Policy</a></p><p><a href="/EasyBill/terms-and-conditions.html">Terms and Conditions</a></p></body></html>
+          <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreeBills Legal</title></head><body><h1>FreeBills Legal</h1><p><a href="/EasyBill/privacy-policy.html">Privacy Policy</a></p><p><a href="/EasyBill/terms-and-conditions.html">Terms and Conditions</a></p><p><a href="/EasyBill/account-deletion.html">Account deletion</a></p></body></html>
           EOF
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3

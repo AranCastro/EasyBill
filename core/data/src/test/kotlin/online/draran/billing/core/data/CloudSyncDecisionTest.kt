@@ -11,6 +11,21 @@ class CloudSyncDecisionTest {
             CloudSyncAction.RESTORE_ACCOUNT,
             cloudSyncAction(
                 accountChanged = true,
+                restorePending = false,
+                localIsNewer = true,
+                onboarded = true,
+                remoteIsNewer = false,
+            ),
+        )
+    }
+
+    @Test
+    fun pendingSameAccountRestoreCannotBeOverwrittenByLocalTimestamp() {
+        assertEquals(
+            CloudSyncAction.RESTORE_REMOTE,
+            cloudSyncAction(
+                accountChanged = false,
+                restorePending = true,
                 localIsNewer = true,
                 onboarded = true,
                 remoteIsNewer = false,
@@ -24,6 +39,7 @@ class CloudSyncDecisionTest {
             CloudSyncAction.UPLOAD_LOCAL,
             cloudSyncAction(
                 accountChanged = false,
+                restorePending = false,
                 localIsNewer = true,
                 onboarded = true,
                 remoteIsNewer = false,
@@ -37,6 +53,7 @@ class CloudSyncDecisionTest {
             CloudSyncAction.RESTORE_REMOTE,
             cloudSyncAction(
                 accountChanged = false,
+                restorePending = false,
                 localIsNewer = false,
                 onboarded = true,
                 remoteIsNewer = true,
@@ -50,6 +67,7 @@ class CloudSyncDecisionTest {
             CloudSyncAction.REFRESH_DAILY,
             cloudSyncAction(
                 accountChanged = false,
+                restorePending = false,
                 localIsNewer = false,
                 onboarded = true,
                 remoteIsNewer = false,

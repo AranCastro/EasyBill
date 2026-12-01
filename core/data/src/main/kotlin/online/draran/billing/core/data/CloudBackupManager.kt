@@ -102,6 +102,10 @@ class CloudBackupManager @Inject constructor(
                                 .commit()
                             restartAfterRestore()
                             committed
+                        } else if (restorePending) {
+                            // A restore already started for this account. Never upload the partially
+                            // restored local database if the remote object temporarily disappears.
+                            false
                         } else if (!runCatching { businessRepository.get().onboarded }.getOrDefault(false)) {
                             // Recover this account's private local archive before allowing onboarding.
                             val cached = File(context.filesDir, "account-backups/$uid.zip")

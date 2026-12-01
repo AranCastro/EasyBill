@@ -54,6 +54,8 @@ class BackupManager @Inject constructor(
         try {
             context.contentResolver.openInputStream(uri)?.use { restore(it) }
                 ?: error("Could not open the selected file. Choose it again.")
+            // restore() closes the Room singleton before replacing the database file.
+            restartAfterRestore()
         } catch (error: RestoreFailedException) {
             if (error.needsRestart) restartAfterRestore()
             throw error
@@ -92,6 +94,8 @@ class BackupManager @Inject constructor(
     suspend fun restoreAuto(file: File) = withContext(Dispatchers.IO) {
         try {
             file.inputStream().use { restore(it) }
+            // Reopen Room against the restored database before allowing more edits.
+            restartAfterRestore()
         } catch (error: RestoreFailedException) {
             if (error.needsRestart) restartAfterRestore()
             throw error

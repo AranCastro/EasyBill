@@ -1,4 +1,4 @@
-# Modern Kallaa Petti — Plan: Logo, Signature and Industry Modes (v1)
+# FreeBills — Logo, Signature and Industry Modes Plan (v1)
 
 Version target: **v1.1.0**. Requested on 3 October 2026.
 

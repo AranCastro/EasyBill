@@ -68,6 +68,7 @@ fun SettingsRoute(
     onInvoiceSettings: () -> Unit = {},
     onPrinter: () -> Unit = {},
     onBackup: () -> Unit = {},
+    onSignOut: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
@@ -89,6 +90,7 @@ fun SettingsRoute(
         onInvoiceSettings = onInvoiceSettings,
         onPrinter = onPrinter,
         onBackup = onBackup,
+        onSignOut = onSignOut,
     )
 }
 
@@ -107,6 +109,7 @@ fun SettingsScreen(
     onInvoiceSettings: () -> Unit = {},
     onPrinter: () -> Unit = {},
     onBackup: () -> Unit = {},
+    onSignOut: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     var showSignOutDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -244,7 +247,7 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showSignOutDialog = false
-                    runCatching { FirebaseAuth.getInstance().signOut() }
+                    onSignOut()
                 }) { Text("Sign out") }
             },
             dismissButton = {

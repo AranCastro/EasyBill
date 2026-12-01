@@ -42,7 +42,7 @@ jobs:
           test -n "$RELEASE_KEY_ALIAS" || { echo "::error::Missing RELEASE_KEY_ALIAS GitHub Actions secret."; exit 1; }
           test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Missing RELEASE_STORE_PASSWORD GitHub Actions secret."; exit 1; }
           test -n "$RELEASE_KEY_PASSWORD" || { echo "::error::Missing RELEASE_KEY_PASSWORD GitHub Actions secret."; exit 1; }
-          test -n "$EXPECTED_CERT_SHA256" || { echo "::error::Missing EXPECTED_CERT_SHA256 GitHub Actions secret."; exit 1; }
+          test -n "$EXPECTED_CERT_SHA256" || { echo "::error::Missing EXPECTED_CERT_SHA256 repository variable."; exit 1; }
 
       # Use the existing Play upload key supplied through protected GitHub Actions secrets.
       # Never create or rotate a signing key in CI.
@@ -77,7 +77,7 @@ jobs:
           AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
           test -n "$APK" && test -n "$AAB"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          ACTUAL_APK="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          ACTUAL_APK="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           ACTUAL_AAB="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           test -n "$ACTUAL_APK" || { echo "::error::Could not extract APK signing certificate SHA-256."; "$APKSIGNER" verify --print-certs "$APK"; exit 1; }

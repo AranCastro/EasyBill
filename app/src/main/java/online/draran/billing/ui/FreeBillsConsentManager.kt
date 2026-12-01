@@ -47,6 +47,9 @@ object FreeBillsConsentManager {
             requestParameters,
             {
                 updatePrivacyOptionsRequirement(information)
+                // A previous session may already have valid consent. Check now, then
+                // check again after any form shown in this session.
+                applyCurrentConsent(activity.applicationContext, information)
                 UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
                     updatePrivacyOptionsRequirement(information)
                     applyCurrentConsent(activity.applicationContext, information)

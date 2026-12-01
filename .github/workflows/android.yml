@@ -65,10 +65,18 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
-            if ./gradlew --no-configuration-cache assembleRelease bundleRelease; then
-              exit 0
+            log_file="$RUNNER_TEMP/gradle-release-build-$attempt.log"
+            set +e
+            timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace assembleRelease bundleRelease >"$log_file" 2>&1
+            status=$?
+            set -e
+            cat "$log_file"
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if grep -Eiq '429|Too Many Requests|Could not (GET|HEAD|POST)' "$log_file" && [ "$attempt" -lt 3 ]; then
+              sleep "$((attempt * 20))"
+            else
+              exit "$status"
             fi
-            if [ "$attempt" -lt 3 ]; then sleep "$((attempt * 20))"; fi
           done
           exit 1
 
@@ -96,13 +104,7 @@ jobs:
       - name: Unit and screenshot tests
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            if ./gradlew --no-configuration-cache testReleaseUnitTest :core:model:test :core:common:test; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then sleep "$((attempt * 20))"; fi
-          done
-          exit 1
+          timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace testReleaseUnitTest :core:model:test :core:common:test
 
       - name: Upload Gradle test reports
         if: always()
@@ -117,13 +119,7 @@ jobs:
       - name: Lint
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            if ./gradlew --no-configuration-cache lintRelease; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then sleep "$((attempt * 20))"; fi
-          done
-          exit 1
+          timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace lintRelease
 
       - name: Upload screenshots
         if: always()

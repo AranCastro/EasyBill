@@ -1,6 +1,6 @@
 # FreeBills Terms and Conditions
 
-**Effective date: 29 November 2026**  
+**Effective date:** 1 December 2026  
 **App:** FreeBills for Android  
 **Package:** `com.ghostgroup.freebills`  
 **Publisher:** Ghost Group of Industries  
@@ -8,67 +8,59 @@
 
 Please read these terms before using FreeBills. By installing or using the app, you agree to these terms. If you do not agree, do not use the app.
 
-## 1. What FreeBills provides
+## 1. Service and account
 
-FreeBills is an offline-first business utility for creating and managing invoices, estimates, purchase records, customer and supplier ledgers, stock, payments, expenses, cash/bank entries and reports. The app is provided free of charge. Features may change, be suspended or be discontinued as permitted by applicable law.
+FreeBills is a billing and business-management tool for invoices, estimates, stock, customers, suppliers, payments, expenses and reports. Account sign-in is provided through Firebase Authentication. An account is required for cloud backup and restore. Local business records are stored on the device and can be used offline after sign-in, subject to account-verification requirements.
 
 FreeBills is a record-keeping tool. It is not a bank, payment processor, lender, accounting firm, tax adviser, GST practitioner or government service. It does not transfer, hold or settle money.
 
-## 2. Your responsibility for business records
+## 2. Cloud backup and local records
+
+FreeBills can create account-scoped ZIP backup archives and store them in a private Supabase Storage bucket. The archive may contain the business database, invoice PDFs, logo and signature files. Backup and restore require internet access. The feature provides snapshot backup and restore, not real-time multi-device row-level synchronisation. Backup availability can be affected by network connectivity, device storage, provider availability and file-size limits.
+
+Cloud archives and manual backup files are not separately password-protected or end-to-end encrypted by FreeBills. Protect your device, account credentials and exported files. Maintain independent backups of important business records. Do not rely on a single backup copy.
+
+## 3. Your records and compliance
 
 You are responsible for:
 - The accuracy, completeness and legality of information you enter, including prices, tax rates, GSTINs, HSN/SAC codes, invoices, payment entries and customer/supplier information.
 - Reviewing every invoice, estimate, return, tax calculation, report and export before issuing, filing or relying on it.
-- Determining whether your business must register for GST or other registrations and for meeting tax, invoicing, bookkeeping, consumer-protection and record-retention obligations.
+- Meeting tax, invoicing, bookkeeping, consumer-protection and record-retention obligations.
 - Keeping your device secure and maintaining independent backups of important records.
 
-Tax rules and rates can change. App calculations and templates are provided as a convenience and do not replace advice from a qualified accountant or tax professional. Do not treat an app report as a statutory filing or professional opinion without independent verification.
+Tax rules and rates can change. App calculations and templates are a convenience and do not replace advice from a qualified accountant or tax professional.
 
-## 3. Customer and supplier information
+## 4. Ads and subscriptions
 
-You must have a lawful basis to enter and use another person's information. You are responsible for giving any notices, obtaining any consent and responding to requests required by the laws that apply to your business. Do not use FreeBills to store or process information unlawfully.
+The free version may display advertisements through Google AdMob. Optional subscriptions purchased through Google Play provide an ad-free experience. Subscription products, prices, renewal periods, payment, cancellation and refunds are governed by the information and terms shown by Google Play. Manage or cancel a subscription in Google Play.
 
-## 4. Backups, exports and sharing
+## 5. Customer and supplier information
 
-You are responsible for choosing a secure location for backup files and exports. Manual backup files may contain your complete business records and are not encrypted or password-protected by FreeBills. Keep them confidential and share them only with people and services you trust.
+You must have a lawful basis to enter and use another person's information. You are responsible for giving any notices, obtaining any consent and responding to requests required by the laws that apply to your business.
 
-When you share a bill, statement or report through WhatsApp, email, a printer, cloud drive or another app, that service's terms and privacy policy apply to its handling of the shared information.
+## 6. Third-party services
 
-## 5. Device, data loss and availability
+FreeBills uses Firebase Authentication, Firebase Cloud Messaging/Firestore, Supabase Storage, Google AdMob and Google Play Billing. These services are governed by their respective terms and privacy policies. Android, Google Play services, printers, document providers and apps you choose to use are third-party services.
 
-FreeBills stores its working records locally on your device. You are responsible for device access controls and regular backups. Uninstalling the app, clearing app storage, device failure, loss, damage or operating-system actions may make local records unavailable. We do not promise that deleted or lost local data can be recovered.
+## 7. Availability and data loss
 
-The app is provided on an “as available” basis. We do not guarantee uninterrupted operation, compatibility with every device or printer, error-free calculations, or availability of any particular feature.
+The app is provided on an “as available” basis. Compatibility, uninterrupted operation, error-free calculations, continuous cloud availability and recovery of lost data are not guaranteed. Local data may be lost through device failure, clearing storage or uninstalling. Maintain independent backups and verify important exports.
 
-## 6. Acceptable use
+## 8. Acceptable use
 
-You must not:
-- Use the app for fraud, tax evasion, forgery, unlawful financial activity or any other unlawful purpose.
-- Attempt to reverse engineer, disrupt, damage or misuse the app except where applicable law permits.
-- Infringe another person's rights or enter information you are not authorised to use.
-- Misrepresent app-generated records as certified, audited or government-approved documents.
+Do not use FreeBills for fraud, forgery, tax evasion or unlawful activity, infringe others' rights, or misrepresent app-generated records as audited, certified or government-approved.
 
-## 7. Intellectual property and open-source components
+## 9. Intellectual property and open-source components
 
-The FreeBills project is distributed under the licence included in its source repository. Third-party libraries and components remain subject to their respective licences and notices. These terms do not remove rights granted by applicable open-source licences.
+The FreeBills project and third-party components are subject to their respective open-source licences and notices. These terms do not remove rights granted by applicable licences.
 
-## 8. Third-party services
+## 10. Limitation of liability
 
-Some functions rely on Android system components, Google Play services, contact/photo pickers, document providers, printers and apps you choose to use. Those services are operated by third parties and are subject to their own terms, availability and privacy practices. Ghost Group of Industries does not control those services.
+To the maximum extent permitted by applicable law, Ghost Group of Industries is not liable for indirect or consequential loss, lost profits, business interruption, data loss, tax penalties or reliance on unverified output. Nothing excludes liability or consumer rights that cannot lawfully be excluded or limited.
 
-## 9. Limitation of liability
+## 11. Changes, governing law and contact
 
-To the maximum extent permitted by applicable law, Ghost Group of Industries is not liable for indirect, incidental, special or consequential loss, loss of profits, business interruption, loss of data, tax penalties, incorrect records or claims arising from your reliance on unverified app output, your device, backups or third-party services.
-
-Nothing in these terms excludes or limits liability that cannot legally be excluded or limited, or any consumer right that cannot be waived under applicable law.
-
-## 10. Changes and termination
-
-We may update the app or these terms. The effective date above will change when these terms are revised. You may stop using the app at any time and uninstall it. Changes to these terms do not remove rights that apply under mandatory law.
-
-## 11. Governing law and contact
-
-These terms are governed by the laws of India, subject to mandatory consumer protections and the jurisdiction of competent courts.
+We may update the app or these terms. The effective date above will change when these terms are revised. These terms are governed by the laws of India, subject to mandatory consumer protections and the jurisdiction of competent courts.
 
 **Ghost Group of Industries**  
 Email: [lucky.org04@gmail.com](mailto:lucky.org04@gmail.com)

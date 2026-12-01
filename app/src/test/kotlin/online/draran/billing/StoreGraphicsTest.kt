@@ -79,7 +79,12 @@ class StoreScreenshotsTest {
     }
 
     private fun waitForText(text: String, timeout: Long = 15_000) {
-        compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        } catch (failure: Throwable) {
+            compose.onRoot().printToLog("STORE_WAIT_FAILED: $text")
+            throw failure
+        }
     }
 
     private fun clickText(text: String) {

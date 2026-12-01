@@ -77,7 +77,7 @@ jobs:
           AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
           test -n "$APK" && test -n "$AAB"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          ACTUAL_APK="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          ACTUAL_APK="$("$APKSIGNER" verify --print-certs "$APK" | sed -nE 's/.*SHA-256 digest:[[:space:]]*([0-9A-Fa-f:]+).*/\1/p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           ACTUAL_AAB="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           test -n "$ACTUAL_APK" || { echo "::error::Could not extract APK signing certificate SHA-256."; "$APKSIGNER" verify --print-certs "$APK"; exit 1; }

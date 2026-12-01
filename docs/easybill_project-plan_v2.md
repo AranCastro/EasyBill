@@ -1,7 +1,9 @@
-# EasyBill — Project Plan (v2)
+# FreeBills — Historical Project Plan (v2)
 
 > v2 records the decisions confirmed on 2 October 2026 (Section 16) and the
 > Phase 0 deliverables. v1 is kept for reference.
+
+> Historical planning assumptions. The current implementation now includes Firebase Authentication, private Supabase Storage backup/restore, AdMob and optional Google Play Billing. See the current README and release runbook for shipped behavior.
 
 An offline-first billing and inventory app for Android, aimed at small Indian
 businesses (retail shops, wholesalers, service providers). Functional reference:

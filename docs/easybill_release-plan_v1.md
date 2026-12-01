@@ -123,17 +123,19 @@ Updated repository files:
 - `docs/legal/account-deletion-procedure.md`
 - `app/src/main/java/online/draran/billing/ui/FreeBillsConsentManager.kt`
 - `fastlane/metadata/android/en-IN/images/featureGraphic.svg`
+- `.github/workflows/deploy-legal-pages.yml`
 - `fastlane/metadata/android/en-IN/full_description.txt`
 - `fastlane/metadata/android/en-IN/short_description.txt`
 - `fastlane/metadata/android/en-IN/changelogs/20204.txt`
 
 The configured public URLs are:
 - Privacy: `https://luckyorg04-bit.github.io/EasyBill/privacy-policy.html`
+- Terms: `https://luckyorg04-bit.github.io/EasyBill/terms-and-conditions.html`
 - Account deletion: `https://luckyorg04-bit.github.io/EasyBill/account-deletion.html`
 
-Verify both URLs are publicly reachable after Pages deployment. The Play feature graphic is supplied as a 1024×500 PNG separately; the old false-claim PNG was removed from the repository and the SVG source remains at `fastlane/metadata/android/en-IN/images/featureGraphic.svg`.
+The `.github/workflows/deploy-legal-pages.yml` workflow publishes these pages from `release/freebills-2.2.3` after the PR is merged. Verify all three URLs are publicly reachable after the Pages deployment. The Play feature graphic is supplied as a 1024×500 PNG separately; the old false-claim PNG was removed from the repository and the SVG source remains at `fastlane/metadata/android/en-IN/images/featureGraphic.svg`.
 
-Verify the URL is publicly reachable after Pages deployment. Update the Play Console Data safety form and app-access instructions to disclose Firebase account data, Supabase business backups, AdMob identifiers/diagnostics, UMP consent management, device-token registration and Google Play Billing. Publish the in-app and external account-deletion request paths and follow the support deletion runbook. Do not use the old offline-only “no account / no ads / no data transfer” declarations.
+Update the Play Console Data safety form and app-access instructions to disclose Firebase account data, Supabase business backups, AdMob identifiers/diagnostics, UMP consent management, device-token registration and Google Play Billing. Publish the in-app and external account-deletion request paths and follow the support deletion runbook. Do not use the old offline-only “no account / no ads / no data transfer” declarations.
 
 ## 8. Build commands for local reproduction
 

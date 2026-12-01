@@ -58,7 +58,11 @@ The FreeBills project and third-party components are subject to their respective
 
 To the maximum extent permitted by applicable law, Ghost Group of Industries is not liable for indirect or consequential loss, lost profits, business interruption, data loss, tax penalties or reliance on unverified output. Nothing excludes liability or consumer rights that cannot lawfully be excluded or limited.
 
-## 11. Changes, governing law and contact
+## 11. Account deletion
+
+You can request deletion from **Settings → Account → Request account deletion** or through the [FreeBills account deletion page](legal/account-deletion.html). After verification, support deletes the Firebase account and associated cloud backup objects. Local device data and manual backup files must be deleted separately. Active Google Play subscriptions must be cancelled separately.
+
+## 12. Changes, governing law and contact
 
 We may update the app or these terms. The effective date above will change when these terms are revised. These terms are governed by the laws of India, subject to mandatory consumer protections and the jurisdiction of competent courts.
 

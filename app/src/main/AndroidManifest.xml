@@ -32,6 +32,9 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Billing.Starting">
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-2409245129826558~7925492280" />
         <service
             android:name=".notifications.FreeBillsMessagingService"
             android:exported="false">

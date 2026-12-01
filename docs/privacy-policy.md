@@ -34,7 +34,9 @@ You can also create manual backup files and choose a destination such as Google 
 
 ## 4. Advertising and Google AdMob
 
-FreeBills uses the Google Mobile Ads SDK (AdMob) to request and display ads in the free version. Google and its advertising partners may automatically collect or receive information such as advertising/device identifiers, IP address, app and ad interactions, approximate device or network information and diagnostics to deliver, measure, limit and prevent invalid advertising. The exact information and processing may depend on device settings, consent choices, region and Google services.
+FreeBills uses the Google Mobile Ads SDK (AdMob) to request and display ads in the free version. The Google User Messaging Platform (UMP) SDK requests and stores consent choices where required. FreeBills checks UMP's `canRequestAds()` result before initializing the ads SDK or requesting banner and interstitial ads. When UMP says a privacy-options entry point is required, the app shows **Settings → Legal → Privacy choices** so you can review or change your choices.
+
+Google and its advertising partners may automatically collect or receive information such as advertising/device identifiers, IP address, app and ad interactions, approximate device or network information and diagnostics to deliver, measure, limit and prevent invalid advertising. The exact information and processing may depend on device settings, consent choices, region and Google services.
 
 See [Google advertising technologies](https://policies.google.com/technologies/ads) and the [Google Privacy Policy](https://policies.google.com/privacy).
 
@@ -48,7 +50,7 @@ FreeBills uses:
 - **Firebase Authentication** for account sign-in and authentication.
 - **Firebase Cloud Messaging and Firestore** for device-token registration under the signed-in account.
 - **Supabase Storage** for private storage and retrieval of account-scoped backup archives.
-- **Google AdMob** for advertising in the free version.
+- **Google AdMob and UMP** for advertising in the free version and consent/privacy-choice management where required.
 - **Google Play Billing** for subscription purchase and status processing.
 - **Google Play services code scanning** for barcode scanning components and related technical diagnostics.
 

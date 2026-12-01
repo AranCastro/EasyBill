@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import online.draran.billing.core.data.BackupManager
@@ -120,7 +120,7 @@ class MainViewModel @Inject constructor(
                 "capital_entry",
                 "cash_setup",
                 "cash_move",
-            ).collectLatest {
+            ).conflate().collect {
                 delay(CLOUD_BACKUP_DEBOUNCE_MS)
                 val signedIn = runCatching { FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
                 if (cloudReady && signedIn && businessRepository.get().onboarded) {

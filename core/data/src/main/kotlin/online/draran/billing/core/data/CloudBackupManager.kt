@@ -75,8 +75,25 @@ class CloudBackupManager @Inject constructor(
                         val remoteStamp = head.connection.getHeaderFieldDate("Last-Modified", 0L)
                         val onboarded = runCatching { businessRepository.get().onboarded }.getOrDefault(false)
                         val localIsNewer = localStamp > 0L && localStamp > remoteStamp + 2_000L
-                        val remoteIsNewer = accountChanged || !onboarded || (remoteStamp > 0L && remoteStamp > localStamp + 2_000L)
+                        val remoteIsNewer = !onboarded || (remoteStamp > 0L && remoteStamp > localStamp + 2_000L)
                         when {
+                            // Account isolation takes precedence over file timestamps. The local
+                            // database still belongs to the previous account until the new account's
+                            // remote archive has been restored successfully.
+                            accountChanged -> {
+                                val downloaded = download(latestUrl, token) ?: return@withContext false
+                                try {
+                                    backupManager.restoreFromFile(downloaded)
+                                    prefs.edit().putString("owner_uid", uid).commit()
+                                    restartAfterRestore()
+                                    true
+                                } catch (error: Exception) {
+                                    if ((error as? RestoreFailedException)?.needsRestart == true) restartAfterRestore()
+                                    false
+                                } finally {
+                                    downloaded.delete()
+                                }
+                            }
                             localIsNewer && onboarded -> {
                                 val backup = makeBackup()
                                 val uploaded = upload(latestUrl, backup, token)

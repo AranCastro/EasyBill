@@ -33,6 +33,7 @@ import online.draran.billing.ui.LockScreen
 import online.draran.billing.ui.AppLock
 import online.draran.billing.notifications.FreeBillsMessagingService
 import online.draran.billing.ui.FreeBillsAuthFlow
+import online.draran.billing.ui.FreeBillsConsentManager
 import com.google.firebase.auth.FirebaseAuth
 
 @AndroidEntryPoint
@@ -46,6 +47,12 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        // UMP consent is refreshed on every real app launch. JVM app-journey tests
+        // deliberately bypass Firebase and all network-backed SDK initialization.
+        if (!application.javaClass.name.contains("HiltTestApplication")) {
+            FreeBillsConsentManager.gatherConsent(this)
+        }
+
         // Keep the splash until the saved theme is loaded, so the app never flashes the wrong theme.
         // Also wait for the app lock setting, so a locked app never shows its data first.
         splash.setKeepOnScreenCondition { viewModel.uiState.value is MainUiState.Loading || viewModel.unlocked == null }
@@ -55,6 +62,7 @@ class MainActivity : FragmentActivity() {
             // the auth gate in that isolated test process so existing app journey tests can render
             // the real billing UI. The installed BillingApplication is never treated as a test.
             val isHiltTestApplication = application.javaClass.name.contains("HiltTestApplication")
+            val privacyOptionsRequired by FreeBillsConsentManager.privacyOptionsRequired.collectAsStateWithLifecycle()
             val auth = remember { runCatching { FirebaseAuth.getInstance() }.getOrNull() }
             var signedIn by remember { mutableStateOf(isHiltTestApplication || auth?.currentUser != null) }
             androidx.compose.runtime.LaunchedEffect(signedIn) {
@@ -121,6 +129,8 @@ class MainActivity : FragmentActivity() {
                                     FirebaseAuth.getInstance().signOut()
                                 }
                             },
+                            privacyOptionsRequired = privacyOptionsRequired,
+                            onPrivacyOptions = { FreeBillsConsentManager.showPrivacyOptions(this@MainActivity) },
                         )
                         signedIn && viewModel.cloudSyncFailed -> androidx.compose.foundation.layout.Column(
                             Modifier.fillMaxSize().padding(24.dp),

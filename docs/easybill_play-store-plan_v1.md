@@ -34,11 +34,13 @@ The current listing content is in `fastlane/metadata/android/en-IN/`:
 
 Review the screenshots and graphics before upload. The current text discloses account sign-in, private cloud backups, ads and optional subscriptions. Do not restore the old wording that claimed there was no account, no advertising or no network transfer.
 
-**Privacy policy URL configured in the app:**
+**Public legal URLs deployed by the GitHub Pages workflow:**
 
-`https://luckyorg04-bit.github.io/EasyBill/privacy-policy.html`
+- Privacy policy: `https://luckyorg04-bit.github.io/EasyBill/privacy-policy.html`
+- Account deletion: `https://luckyorg04-bit.github.io/EasyBill/account-deletion.html`
+- Terms: `https://luckyorg04-bit.github.io/EasyBill/terms-and-conditions.html`
 
-Verify that this exact page is publicly reachable after the GitHub Pages deployment. The source file is `docs/legal/privacy-policy.html`; the Markdown copy is `docs/privacy-policy.md`.
+Verify all three URLs after the Pages workflow deploys from `release/freebills-2.2.3`. The source files are under `docs/legal/`; the Markdown policy copy is `docs/privacy-policy.md`. The in-app Settings links use these deployed root-level URLs.
 
 ## 3. App content and Data safety
 
@@ -51,7 +53,7 @@ Complete the Play Console forms using the current shipped SDKs and behavior. The
 | Images and documents | Business logo, signature and generated invoice PDFs may be included in backups |
 | Cloud provider | Supabase Storage; private bucket with account-UID-scoped access policies |
 | Authentication / device tokens | Firebase Authentication; Firebase Firestore stores the signed-in account's FCM device token |
-| Advertising | Google AdMob may collect advertising/device identifiers, IP/network information, app/ad interactions and diagnostics according to Google SDK behavior and user/region settings |
+| Advertising and consent | Google AdMob may collect advertising/device identifiers, IP/network information, app/ad interactions and diagnostics. Google UMP collects and stores privacy choices where required; ad requests are gated on UMP's `canRequestAds()` result |
 | Purchases | Google Play Billing processes subscription purchases; FreeBills reads purchase status to control ads |
 | Data in transit | App backup/auth requests use HTTPS |
 | Deletion | There is no in-app delete-all-cloud-data or account-deletion control. Users can contact support to request account and cloud archive deletion. |
@@ -64,7 +66,7 @@ Other declarations to review:
 - **Target audience:** Business utility intended for adults; not designed for children.
 - **Financial features:** Record-keeping only. FreeBills does not lend money, arrange loans, hold funds or process payments.
 - **Government/news/health:** Not a government or news app and not a health service.
-- **Data deletion:** In-app Settings → Account → Request account deletion and the public account-deletion page provide request paths. Support must process Firebase, Supabase and Firestore deletion using the internal runbook.
+- **Data deletion:** In-app Settings → Account → Request account deletion and the public account-deletion page provide request paths. The public URL is `https://luckyorg04-bit.github.io/EasyBill/account-deletion.html`. Support must process Firebase, Supabase and Firestore deletion using the internal runbook.
 
 ## 4. Subscription products
 

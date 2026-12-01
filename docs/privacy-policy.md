@@ -58,11 +58,13 @@ These providers process information under their own privacy terms and service po
 
 Internet is used for account authentication, cloud backup, advertising, billing status and external links. Bluetooth/Nearby devices supports printing. Android's contact and photo pickers are used only when selected. Android verifies device credentials for optional app lock; FreeBills does not receive biometric templates or PINs. The app does not require camera, microphone, location, SMS or broad contacts access for core billing functions.
 
-## 8. Retention and deletion
+## 8. Retention and account deletion
 
-Local records remain on your device until cleared or the app is uninstalled. Cloud backup archives remain in private storage associated with your account until removed. The app currently does not provide an in-app control to delete all cloud archives or the authentication account. To request deletion of your account and associated cloud backup data, contact Ghost Group of Industries at the email below.
+Local records remain on your device until cleared or the app is uninstalled. Cloud backup archives remain in private storage associated with your account until removed. You can initiate an account-deletion request from **FreeBills → Settings → Account → Request account deletion**. This opens a pre-filled email containing your account email and Firebase user ID. You can also submit a request without the app at the [FreeBills account deletion page](legal/account-deletion.html).
 
-Separately delete manual backup files saved to other providers and manage data shared with those providers.
+After verifying a request, Ghost Group of Industries deletes the Firebase Authentication account, the account's Supabase cloud backup objects and its Firestore device-token records. We aim to complete verified requests within 30 days. Information required to be retained for legitimate legal, security or fraud-prevention reasons may be retained for the required period; the reason will be explained to the requester.
+
+Account deletion does not remotely erase local business data on every device or manual backup files saved to Google Drive, Downloads, removable storage, email or another provider. Clear FreeBills app storage or uninstall the app on each device and delete those exported copies separately. Active Google Play subscriptions must be cancelled separately in Google Play.
 
 ## 9. Children and security
 

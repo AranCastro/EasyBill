@@ -148,33 +148,33 @@ authorised signature and industry modes for service businesses
 Requirements: Android Studio (latest stable) or JDK 21 + Android SDK (platform 37).
 
 ```bash
-./gradlew assembleDebug          # debug APK: app/build/outputs/apk/debug/
-./gradlew test testDebugUnitTest # all unit, database, PDF and app journey tests
-./gradlew assembleRelease        # release APK (sign it, see below)
+./gradlew testDebugUnitTest :core:model:test :core:common:test
+./gradlew lintDebug
+./gradlew assembleRelease bundleRelease
 ```
 
-The app journey tests run the real app (Hilt, Room, Compose) on the JVM with
-Robolectric and save screenshots to `app/build/outputs/roborazzi/`.
+The test task runs unit, database, PDF and app journey tests. The release build
+produces only the signed production APK and AAB; CI does not publish a debug APK.
+App journey tests use Robolectric and save screenshots to
+`app/build/outputs/roborazzi/`.
 
-### Signing a release APK
+### Release signing
 
-Create the key once on your own computer (never in the repository), keep two
-copies in two safe places, and note the certificate fingerprint:
+**Use the existing Play upload keystore already associated with
+`com.ghostgroup.freebills`. Do not generate, replace, or rotate the key.**
+Keep the keystore outside the repository and configure these GitHub Actions
+secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEY_ALIAS`,
+`RELEASE_STORE_PASSWORD`, and `RELEASE_KEY_PASSWORD`. Set the repository
+variable `EXPECTED_CERT_SHA256` to the existing upload certificate's SHA-256
+fingerprint (without colons).
 
-```bash
-bash tools/make-release-keystore.sh          # asks for a password, writes the key outside the repository
-# Windows PowerShell: powershell -ExecutionPolicy Bypass -File tools\make-release-keystore.ps1
-./gradlew :app:assembleRelease :app:bundleRelease
-bash tools/sign-release.sh ~/freebills-signing/freebills-release.jks 2.1.0   # signs the APK and the .aab
-```
+CI validates the APK and AAB signatures against that exact fingerprint. It
+uploads the signed release artifacts only after the release build, tests and
+lint pass. Check an APK with
+`apksigner verify --print-certs FreeBills-vX.Y.Z.apk`.
 
-Losing the key means no update can ever be installed over the installed app.
-
-After generating your FreeBills release key, set the GitHub repository variable `EXPECTED_CERT_SHA256` to that key's SHA-256 fingerprint (without colons). Do not reuse the upstream developer's signing certificate.
-Check a downloaded APK with `apksigner verify --print-certs FreeBills-vX.Y.Z.apk`.
-The GitHub release workflow signs the same way when a tag `vX.Y.Z` is pushed, and also
-publishes the signed app bundle (`.aab`) for Google Play. The Play Store steps, and the
-store texts and images in `fastlane/metadata/android/en-IN/`, are described in
+The Play Store steps, and the store texts and images in
+`fastlane/metadata/android/en-IN/`, are described in
 [docs/easybill_play-store-plan_v1.md](docs/easybill_play-store-plan_v1.md).
 The full runbook, the GitHub secrets, the version-number rule and the
 decisions needed before the first public release are in

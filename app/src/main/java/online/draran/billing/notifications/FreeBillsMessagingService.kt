@@ -37,12 +37,12 @@ class FreeBillsMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        val title = message.notification?.title
-            ?: message.data["title"]
-            ?: getString(R.string.app_name)
-        val body = message.notification?.body
-            ?: message.data["body"]
-            ?: return
+        // Push senders must use data-only messages and include the owning Firebase UID.
+        // Never display a notification addressed to a previous account on a shared device.
+        val recipientUid = message.data["recipientUid"] ?: return
+        if (recipientUid != uid) return
+        val title = message.data["title"] ?: getString(R.string.app_name)
+        val body = message.data["body"] ?: return
         showNotification(title, body)
     }
 
@@ -86,6 +86,26 @@ class FreeBillsMessagingService : FirebaseMessagingService() {
         private const val PREFERENCES = "freebills_push"
         private const val TOKEN_KEY = "fcm_token"
         private const val CHANNEL_ID = "freebills_updates"
+
+        fun removeTokenForCurrentUser(context: Context, onComplete: () -> Unit) {
+            val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+            val token = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .getString(TOKEN_KEY, null)
+            if (uid.isNullOrBlank() || token.isNullOrBlank()) {
+                onComplete()
+                return
+            }
+            val tokenId = MessageDigest.getInstance("SHA-256")
+                .digest(token.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+            FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(uid)
+                .collection("devices")
+                .document(tokenId)
+                .delete()
+                .addOnCompleteListener { onComplete() }
+        }
 
         fun syncTokenIfSignedIn(context: Context) {
             val uid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull() ?: return

@@ -168,7 +168,7 @@ class StoreScreenshotsTest {
 
         // Reports sits below the fold of the More list on this screen size. Scroll past it, so it is
         // not left under the bottom bar (a tap there would land on the Items tab)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Backup and restore"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Backup"))
         clickText("Reports")
         clickText("GST summary")
         waitForText("Output tax")

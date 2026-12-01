@@ -207,6 +207,7 @@ class CloudBackupManager @Inject constructor(
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
             doOutput = true
+            setFixedLengthStreamingMode(file.length())
             setRequestProperty("apikey", PUBLISHABLE_KEY)
             setRequestProperty("Authorization", "Bearer $token")
             setRequestProperty("Content-Type", "application/zip")

@@ -70,6 +70,8 @@ class CloudBackupManager @Inject constructor(
                             backupManager.clearLocalBackups()
                             if (cached.exists()) {
                                 backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
+                            } else {
+                                backupManager.clearLocalData()
                             }
                             prefs.edit().putString("owner_uid", uid).commit()
                             restartAfterRestore()

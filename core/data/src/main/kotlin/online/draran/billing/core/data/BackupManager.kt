@@ -51,7 +51,13 @@ class BackupManager @Inject constructor(
     }
 
     suspend fun importFrom(uri: Uri) = withContext(Dispatchers.IO) {
-        context.contentResolver.openInputStream(uri)?.use { restore(it) } ?: error("Could not open the selected file. Choose it again.")
+        try {
+            context.contentResolver.openInputStream(uri)?.use { restore(it) }
+                ?: error("Could not open the selected file. Choose it again.")
+        } catch (error: RestoreFailedException) {
+            if (error.needsRestart) restartAfterRestore()
+            throw error
+        }
     }
 
     /** Creates a complete database + branding ZIP for authenticated cloud transfer. */
@@ -74,7 +80,14 @@ class BackupManager @Inject constructor(
         File(context.filesDir, PDF_DIR).deleteRecursively()
     }
 
-    suspend fun restoreAuto(file: File) = withContext(Dispatchers.IO) { file.inputStream().use { restore(it) } }
+    suspend fun restoreAuto(file: File) = withContext(Dispatchers.IO) {
+        try {
+            file.inputStream().use { restore(it) }
+        } catch (error: RestoreFailedException) {
+            if (error.needsRestart) restartAfterRestore()
+            throw error
+        }
+    }
 
     /** Copies kept in app storage, newest first: daily copies and the copies taken just before a restore. */
     fun autoBackups(): List<File> = autoDir.listFiles { f -> f.name.endsWith(".zip") }?.sortedByDescending { it.lastModified() }.orEmpty()
@@ -285,6 +298,13 @@ class BackupManager @Inject constructor(
         if (backup != null && backup.exists() && !backup.renameTo(target)) {
             error("Could not roll back folder: ${target.name}")
         }
+    }
+
+    private fun restartAfterRestore() {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        context.startActivity(launch)
+        android.os.Process.killProcess(android.os.Process.myPid())
     }
 
     private fun openWithRoom(file: File) {

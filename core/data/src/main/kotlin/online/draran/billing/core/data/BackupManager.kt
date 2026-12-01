@@ -243,7 +243,9 @@ class BackupManager @Inject constructor(
                     fresh.deleteRecursively()
                 }
             }
-            if (pdfs.isNotEmpty()) runCatching {
+            // Replace the PDF directory even when the backup contains no PDFs. Otherwise
+            // PDFs belonging to the previous account/device state can survive a restore.
+            runCatching {
                 val pdfDir = File(context.filesDir, PDF_DIR)
                 val fresh = File(context.filesDir, PDF_DIR + ".new").apply { deleteRecursively(); mkdirs() }
                 pdfs.forEach { (name, bytes) -> File(fresh, name).writeBytes(bytes) }

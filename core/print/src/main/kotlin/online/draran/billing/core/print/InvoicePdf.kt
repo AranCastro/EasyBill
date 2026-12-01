@@ -465,7 +465,7 @@ class InvoicePdf(
     private fun drawFooter(canvas: Canvas, index: Int) {
         val y = pageH - margin + 6f
         canvas.drawLine(margin, y - 14f, pageW - margin, y - 14f, Paint().apply { color = PdfFonts.LINE })
-        canvas.drawText("Made with Modern Kallaa Petti", margin, y, fonts.paint(7.5f, color = PdfFonts.MUTED))
+        canvas.drawText("Made with FreeBills", margin, y, fonts.paint(7.5f, color = PdfFonts.MUTED))
         canvas.drawText("Page ${index + 1} of $pageCount", pageW - margin, y, fonts.paint(7.5f, color = PdfFonts.MUTED, align = Paint.Align.RIGHT))
     }
 

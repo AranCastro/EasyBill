@@ -67,8 +67,8 @@ class BackupManager @Inject constructor(
     }
 
     /** Restores a previously downloaded cloud ZIP using the same staging and integrity checks as manual restore. */
-    suspend fun restoreFromFile(file: File) = withContext(Dispatchers.IO) {
-        file.inputStream().use { restore(it) }
+    suspend fun restoreFromFile(file: File, keepBeforeRestore: Boolean = true) = withContext(Dispatchers.IO) {
+        file.inputStream().use { restore(it, keepBeforeRestore) }
     }
 
     /** Clears a previous account's local business data before another account is allowed to use this device. */
@@ -78,6 +78,11 @@ class BackupManager @Inject constructor(
         listOf("", "-wal", "-shm", "-journal").forEach { suffix -> File(database.path + suffix).delete() }
         File(context.filesDir, BrandingManager.DIR).deleteRecursively()
         File(context.filesDir, PDF_DIR).deleteRecursively()
+        // These archives contain complete business databases. Never expose a previous
+        // account's automatic or before-restore snapshots in the next account's backup list.
+        autoDir.deleteRecursively()
+        prefs.edit().remove(KEY_LAST).apply()
+        _lastBackup.value = null
     }
 
     suspend fun restoreAuto(file: File) = withContext(Dispatchers.IO) {
@@ -171,7 +176,7 @@ class BackupManager @Inject constructor(
      * database is kept as a "before-restore" copy in the list of automatic copies, so a
      * wrong restore can be undone from the same screen.
      */
-    internal fun restore(input: InputStream) {
+    internal fun restore(input: InputStream, keepBeforeRestore: Boolean = true) {
         val temp = File(context.cacheDir, "restore.db")
         // Leftovers of an earlier, interrupted restore must not be mixed into this one
         listOf("", "-wal", "-shm", "-journal").forEach { File(temp.path + it).delete() }
@@ -226,7 +231,7 @@ class BackupManager @Inject constructor(
                 val safetyDir = File(context.filesDir, "backups").apply { mkdirs() }
                 db.close()
                 closed = true
-                if (dbFile.exists()) {
+                if (dbFile.exists() && keepBeforeRestore) {
                     // A new, complete copy each time (a partial one is deleted), so restoring a second wrong
                     // file cannot overwrite the only copy of the original data. The newest three are kept.
                     // Saved as an ordinary backup zip, so it shows in the list and can be restored like any other.

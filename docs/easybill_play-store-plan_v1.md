@@ -75,7 +75,7 @@ The app currently defines these Google Play subscription product IDs:
 
 The app only enables purchase when the corresponding product is returned by Google Play. Confirm that the exact product IDs, base plans, prices, regions and subscription status are published and active in Play Console. The app currently has **no one-month free-trial implementation** and no server-side purchase/entitlement verification service; do not advertise a free trial or server-verified entitlement.
 
-## 5. Pre-release checklist
+## 6. Pre-release checklist
 
 - [ ] CI run for the final PR head is green.
 - [ ] Download the signed release APK and AAB from the same successful run.
@@ -92,7 +92,7 @@ The app only enables purchase when the corresponding product is returned by Goog
 - [ ] Test with a second account and confirm no previous account's invoices, PDFs, logo or local backup list are exposed.
 - [ ] Test a fresh installation on another device with internet access and restore the correct account archive.
 
-## 6. Cloud backup behavior and limits
+## 7. Cloud backup behavior and limits
 
 The app stores operational records in its local Room database. It creates compressed ZIP snapshots containing the database, invoice PDFs, logo and signature, then uploads them to the private `freebills-files` Supabase Storage bucket under the signed-in Firebase UID.
 
@@ -100,7 +100,7 @@ This is **snapshot backup and restore, not live row-by-row multi-device synchron
 
 The current Supabase bucket has a 50 MB per-object limit. Backup archives are not encrypted by FreeBills at the application layer. The privacy policy and terms disclose these limitations.
 
-## 7. Test and production rollout
+## 8. Test and production rollout
 
 If the Play Console account requires a closed test, follow the current Play Console requirement shown for that account; do not rely on an old tester-count or duration estimate in an earlier plan. Upload the signed AAB, test the release from Play, then apply for production access when Play Console allows it.
 

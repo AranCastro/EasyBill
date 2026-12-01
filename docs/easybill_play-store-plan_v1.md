@@ -36,9 +36,9 @@ Review the screenshots and graphics before upload. The current text discloses ac
 
 **Public legal URLs deployed by the GitHub Pages workflow:**
 
-- Privacy policy: `https://luckyorg04-bit.github.io/EasyBill/privacy-policy.html`
-- Account deletion: `https://luckyorg04-bit.github.io/EasyBill/account-deletion.html`
-- Terms: `https://luckyorg04-bit.github.io/EasyBill/terms-and-conditions.html`
+- Privacy policy: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/privacy-policy.html`
+- Account deletion: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html`
+- Terms: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/terms-and-conditions.html`
 
 Verify all three URLs after the Pages workflow deploys from `release/freebills-2.2.3`. The source files are under `docs/legal/`; the Markdown policy copy is `docs/privacy-policy.md`. The in-app Settings links use these deployed root-level URLs.
 
@@ -66,7 +66,7 @@ Other declarations to review:
 - **Target audience:** Business utility intended for adults; not designed for children.
 - **Financial features:** Record-keeping only. FreeBills does not lend money, arrange loans, hold funds or process payments.
 - **Government/news/health:** Not a government or news app and not a health service.
-- **Data deletion:** In-app Settings → Account → Request account deletion and the public account-deletion page provide request paths. The public URL is `https://luckyorg04-bit.github.io/EasyBill/account-deletion.html`. Support must process Firebase, Supabase and Firestore deletion using the internal runbook.
+- **Data deletion:** In-app Settings → Account → Request account deletion and the public account-deletion page provide request paths. The public URL is `https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html`. Support must process Firebase, Supabase and Firestore deletion using the internal runbook.
 
 ## 4. Subscription products
 

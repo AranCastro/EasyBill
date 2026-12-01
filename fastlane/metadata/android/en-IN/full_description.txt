@@ -1,4 +1,6 @@
-FreeBills is a free billing app for shops, traders, salons, clinics, tutors and other small businesses in India. Everything is stored on your phone. There is no sign-up, no advertisement and no subscription, and it works without the Internet.
+FreeBills helps Indian shops and small businesses create GST and non-GST bills, track stock, manage customers and suppliers, record payments and expenses, and generate business reports.
+
+Create an account to use secure, account-scoped cloud backup and restore. Business records are stored in the app's local database and backed up to a private cloud archive when an internet connection is available. You can continue working with locally stored records offline after signing in; cloud backup and restore require internet access.
 
 <b>Bills</b>
 • GST and non-GST bills, estimates (quotations), purchase bills, sale returns (credit notes) and purchase returns (debit notes)
@@ -28,9 +30,13 @@ FreeBills is a free billing app for shops, traders, salons, clinics, tutors and 
 <b>Reports (PDF or Excel/CSV)</b>
 Sales and purchase registers, profit and loss, day book, cash book, item-wise sales, stock summary, GST summary (GSTR-1 B2B, B2C and HSN, and GSTR-3B totals), party balances, expenses, cash flow, and capital and loans. Choose any date range, including the Indian financial year.
 
-<b>Safety</b>
-• Back up to Google Drive, a pen drive or any folder, and restore with checks
+<b>Safety and backup</b>
+• Automatic cloud backup of the business database, invoice PDFs, logo and signature to private account-scoped storage
+• Restore your business data after signing in on a new installation or device
+• Manual backup to a Google Drive folder, pen drive or another location, and restore with integrity checks
 • Optional app lock with your phone's screen lock or fingerprint
-• Your data stays on your phone. The app does not have an account and does not send your bills anywhere.
+
+<b>Ads and subscriptions</b>
+The free version may show ads. Optional Google Play subscriptions provide an ad-free experience; available plans and prices are shown in the app.
 
 Free and open source under the MIT licence. Published by Ghost Group of Industries. Publisher: Lucky Dubey. Support: lucky.org04@gmail.com.

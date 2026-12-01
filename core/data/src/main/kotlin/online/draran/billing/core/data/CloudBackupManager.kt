@@ -81,6 +81,7 @@ class CloudBackupManager @Inject constructor(
                             // finish. Recover this account's private local archive before onboarding.
                             val cached = File(context.filesDir, "account-backups/$uid.zip")
                             if (cached.exists()) {
+                                backupManager.clearLocalBackups()
                                 backupManager.restoreFromFile(cached, expectedOwnerUid = uid, keepBeforeRestore = false)
                                 prefs.edit().putString("owner_uid", uid).commit()
                                 restartAfterRestore()

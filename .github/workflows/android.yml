@@ -104,7 +104,7 @@ jobs:
       - name: Unit and screenshot tests
         run: |
           set -euo pipefail
-          timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace testReleaseUnitTest :core:model:test :core:common:test
+          timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace :app:testDebugUnitTest :core:model:test :core:common:test
 
       - name: Upload Gradle test reports
         if: always()

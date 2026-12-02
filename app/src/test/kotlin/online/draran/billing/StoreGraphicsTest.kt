@@ -128,6 +128,18 @@ class StoreScreenshotsTest {
         compose.activityRule.scenario.recreate()
         compose.waitForIdle()
         try {
+            // Robolectric restores the NavController back stack across Activity recreation.
+            // If the Activity was first created before the demo profile was seeded, that restored
+            // back stack can still point at onboarding even though the Room profile is now ready.
+            // Complete the already-populated onboarding form so the screenshot journey starts
+            // from the real Home destination instead of timing out on the dashboard assertion.
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithText("Today's sales", substring = true).fetchSemanticsNodes().isNotEmpty() ||
+                    compose.onAllNodesWithText("Start billing", substring = false).fetchSemanticsNodes().isNotEmpty()
+            }
+            if (compose.onAllNodesWithText("Start billing", substring = false).fetchSemanticsNodes().isNotEmpty()) {
+                clickText("Start billing")
+            }
             waitForText("Today's sales", timeout = 30_000)
         } catch (failure: Throwable) {
             compose.onRoot().printToLog("STORE_SCREEN_START_FAILURE")

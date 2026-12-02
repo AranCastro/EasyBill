@@ -69,12 +69,26 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/freebills-upload.jks" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
           echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/freebills-upload.jks" >> "$GITHUB_ENV"
 
-      # Build the debug APK for internal testing; publish only after tests and lint pass.
-      - name: Build debug APK
+      # Build the latest debug AAB. Retry transient Maven Central rate limits (HTTP 429).
+      - name: Build debug AAB
         if: ${{ github.event_name == 'pull_request' }}
         run: |
           set -euo pipefail
-          timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace assembleDebug
+          for attempt in 1 2 3 4 5; do
+            log_file="$RUNNER_TEMP/gradle-debug-aab-$attempt.log"
+            set +e
+            timeout 20m ./gradlew --no-configuration-cache --console=plain --stacktrace bundleDebug >"$log_file" 2>&1
+            status=$?
+            set -e
+            cat "$log_file"
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if grep -Eiq '429|Too Many Requests|Could not (GET|HEAD|POST)' "$log_file" && [ "$attempt" -lt 5 ]; then
+              sleep "$((attempt * 30))"
+            else
+              exit "$status"
+            fi
+          done
+          exit 1
 
       # Build only the signed production variants for trusted release events.
       - name: Build release APK and AAB
@@ -154,13 +168,13 @@ jobs:
           path: "**/build/outputs/roborazzi/"
           if-no-files-found: ignore
 
-      # Publish only the debug APK after the full validation job passes.
-      - name: Upload debug APK
+      # Upload the debug AAB only after it was built successfully.
+      - name: Upload debug AAB
         if: ${{ success() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
-          name: freebills-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: freebills-debug-aab
+          path: app/build/outputs/bundle/debug/*.aab
           if-no-files-found: error
 
       # Release files are published only after signing, tests, and lint all pass.

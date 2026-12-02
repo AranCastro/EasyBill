@@ -18,11 +18,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-      EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
+      # PR code must never execute in a job that has access to the Play upload key.
+      RELEASE_BUILD_ALLOWED: ${{ github.event_name != 'pull_request' && secrets.RELEASE_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,7 +34,13 @@ jobs:
 
       # A release must never silently fall back to an unsigned APK/AAB.
       - name: Require the existing Play upload signing key
-        if: ${{ env.RELEASE_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.RELEASE_BUILD_ALLOWED == 'true' }}
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
         run: |
           test -n "$RELEASE_KEYSTORE_BASE64" || { echo "::error::Missing RELEASE_KEYSTORE_BASE64 GitHub Actions secret."; exit 1; }
           test -n "$RELEASE_KEY_ALIAS" || { echo "::error::Missing RELEASE_KEY_ALIAS GitHub Actions secret."; exit 1; }
@@ -48,7 +51,13 @@ jobs:
       # Use the existing Play upload key supplied through protected GitHub Actions secrets.
       # Never create or rotate a signing key in CI.
       - name: Configure release signing
-        if: ${{ env.RELEASE_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.RELEASE_BUILD_ALLOWED == 'true' }}
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
         run: |
           test -n "$RELEASE_KEY_ALIAS"
           test -n "$RELEASE_STORE_PASSWORD"
@@ -61,7 +70,13 @@ jobs:
 
       # Build only the signed production variants. No distributable debug APK is generated.
       - name: Build release APK and AAB
-        if: ${{ env.RELEASE_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.RELEASE_BUILD_ALLOWED == 'true' }}
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
@@ -81,7 +96,9 @@ jobs:
           exit 1
 
       - name: Verify release APK and AAB signing certificate
-        if: ${{ success() && env.RELEASE_KEYSTORE_BASE64 != '' }}
+        if: ${{ success() && env.RELEASE_BUILD_ALLOWED == 'true' }}
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
         run: |
           set -euo pipefail
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
@@ -131,7 +148,7 @@ jobs:
 
       # Release files are published only after signing, tests, and lint all pass.
       - name: Upload signed release APK and AAB
-        if: ${{ success() && env.RELEASE_KEYSTORE_BASE64 != '' }}
+        if: ${{ success() && env.RELEASE_BUILD_ALLOWED == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: freebills-release-signed

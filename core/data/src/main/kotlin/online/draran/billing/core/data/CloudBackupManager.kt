@@ -81,7 +81,9 @@ class CloudBackupManager @Inject constructor(
             val head = request("HEAD", latestUrl, token)
             try {
                 when (head.code) {
-                    404, 400 -> {
+                    // Only a confirmed missing object is a new-account/empty-backup case.
+                    // Treating HTTP 400 as missing can erase local data when Supabase rejects a token.
+                    404 -> {
                         if (accountChanged) {
                             val cached = File(context.filesDir, "account-backups/$uid.zip")
                             backupManager.clearLocalBackups()

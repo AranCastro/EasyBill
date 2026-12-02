@@ -69,21 +69,12 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/freebills-upload.jks" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
           echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/freebills-upload.jks" >> "$GITHUB_ENV"
 
-      # Build a debug AAB for immediate internal testing on PR validation.
-      # This is debug-signed and is NOT a Play Store production upload.
-      - name: Build debug AAB
+      # Build the debug APK for internal testing; publish only after tests and lint pass.
+      - name: Build debug APK
         if: ${{ github.event_name == 'pull_request' }}
         run: |
           set -euo pipefail
-          timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace bundleDebug
-
-      - name: Upload debug AAB
-        if: ${{ always() && github.event_name == 'pull_request' && steps.checkout.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: freebills-debug-aab
-          path: app/build/outputs/bundle/debug/*.aab
-          if-no-files-found: ignore
+          timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace assembleDebug
 
       # Build only the signed production variants for trusted release events.
       - name: Build release APK and AAB
@@ -162,6 +153,15 @@ jobs:
           name: screenshots
           path: "**/build/outputs/roborazzi/"
           if-no-files-found: ignore
+
+      # Publish only the debug APK after the full validation job passes.
+      - name: Upload debug APK
+        if: ${{ success() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebills-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
 
       # Release files are published only after signing, tests, and lint all pass.
       - name: Upload signed release APK and AAB

@@ -96,7 +96,13 @@ object FreeBillsConsentManager {
     private fun applyCurrentConsent(context: Context, information: ConsentInformation) {
         val allowed = information.canRequestAds()
         _canRequestAds.value = allowed
-        if (allowed) initializeAdsOnce(context.applicationContext)
+        if (allowed) {
+            initializeAdsOnce(context.applicationContext)
+        } else {
+            // Consent can be withdrawn from Privacy choices at any time.
+            // Destroy the active preloader so it cannot keep issuing ad requests.
+            FreeBillsInterstitialAds.stop()
+        }
     }
 
     private fun initializeAdsOnce(context: Context) {

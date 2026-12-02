@@ -69,7 +69,27 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/freebills-upload.jks" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
           echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/freebills-upload.jks" >> "$GITHUB_ENV"
 
-      # Build the latest debug AAB. Retry transient Maven Central rate limits (HTTP 429).
+      # Build the APK and AAB as independent outputs; retry transient Maven Central rate limits.
+      - name: Build debug APK
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            log_file="$RUNNER_TEMP/gradle-debug-apk-$attempt.log"
+            set +e
+            timeout 20m ./gradlew --no-configuration-cache --console=plain --stacktrace assembleDebug >"$log_file" 2>&1
+            status=$?
+            set -e
+            cat "$log_file"
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if grep -Eiq '429|Too Many Requests|Could not (GET|HEAD|POST)' "$log_file" && [ "$attempt" -lt 5 ]; then
+              sleep "$((attempt * 30))"
+            else
+              exit "$status"
+            fi
+          done
+          exit 1
+
       - name: Build debug AAB
         if: ${{ github.event_name == 'pull_request' }}
         run: |
@@ -168,14 +188,22 @@ jobs:
           path: "**/build/outputs/roborazzi/"
           if-no-files-found: ignore
 
-      # Upload the debug AAB only after it was built successfully.
+      # Upload each debug artifact independently so one output never hides the other.
+      - name: Upload debug APK
+        if: ${{ always() && github.event_name == 'pull_request' && !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebills-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
       - name: Upload debug AAB
-        if: ${{ success() && github.event_name == 'pull_request' }}
+        if: ${{ always() && github.event_name == 'pull_request' && !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: freebills-debug-aab
           path: app/build/outputs/bundle/debug/*.aab
-          if-no-files-found: error
+          if-no-files-found: warn
 
       # Release files are published only after signing, tests, and lint all pass.
       - name: Upload signed release APK and AAB

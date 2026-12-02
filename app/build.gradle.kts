@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         // Kept brand-neutral so the display name can change without breaking updates.
-        applicationId = "com.ghostgroup.freebills"
+        applicationId = "com.ghostgroup.freebills2"
         minSdk = 26
         targetSdk = 37
         versionCode = 20204

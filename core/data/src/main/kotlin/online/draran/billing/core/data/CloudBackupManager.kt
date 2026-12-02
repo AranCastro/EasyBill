@@ -306,7 +306,19 @@ class CloudBackupManager @Inject constructor(
             setRequestProperty("apikey", PUBLISHABLE_KEY)
             setRequestProperty("Authorization", "Bearer $token")
         }
-        return HeadResponse(connection.responseCode, connection)
+        val status = connection.responseCode
+        // Supabase Storage returns HTTP 400 for a missing object on HEAD, with the
+        // structured NoSuchKey/not_found body. Do not treat other 400 responses
+        // (for example an invalid JWT) as an empty backup.
+        val normalizedStatus = if (status == 400) {
+            val errorBody = runCatching {
+                connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            }.getOrDefault("")
+            if (errorBody.contains("\"NoSuchKey\"") && errorBody.contains("\"not_found\"")) 404 else status
+        } else {
+            status
+        }
+        return HeadResponse(normalizedStatus, connection)
     }
 
     private fun objectUrl(path: String) = "$SUPABASE_URL/storage/v1/object/$BUCKET/$path"

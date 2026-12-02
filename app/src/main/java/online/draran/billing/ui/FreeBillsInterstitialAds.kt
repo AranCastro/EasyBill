@@ -22,6 +22,17 @@ object FreeBillsInterstitialAds {
 
     private fun adUnitId(debug: Boolean) = if (debug) TEST_UNIT else PRODUCTION_UNIT
 
+    @Synchronized
+    fun stop() {
+        if (ready) {
+            // The Next Gen SDK preloader continues loading until explicitly destroyed.
+            InterstitialAdPreloader.destroy(PRODUCTION_UNIT)
+            InterstitialAdPreloader.destroy(TEST_UNIT)
+            ready = false
+        }
+    }
+
+    @Synchronized
     fun start(debug: Boolean) {
         if (
             !FreeBillsConsentManager.canRequestAds.value ||

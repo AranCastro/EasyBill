@@ -1,97 +1,84 @@
-# Modern Kallaa Petti: Privacy Policy
+# FreeBills Privacy Policy
 
-Effective from 4 October 2026.
+**Effective date:** 1 December 2026  
+**App:** FreeBills for Android  
+**Package:** `com.ghostgroup.freebills`  
+**Publisher:** Ghost Group of Industries  
+**Privacy contact:** lucky.org04@gmail.com
 
-Modern Kallaa Petti ("the app") is a free billing, stock and accounts app for
-Android, written by Dr Aran Castro. This policy explains what the app does with
-your information. In short: your business data stays on your phone, and the app
-has no account, no server, no advertising and no tracking.
+FreeBills is an offline-first billing and business-record app. It uses Firebase Authentication for account sign-in, Supabase Storage for private account-scoped cloud backups, Google AdMob for advertising in the free version, and Google Play Billing for optional ad-free subscriptions. Business records are stored locally on your device and may also be included in cloud backup archives when internet access is available.
 
-## 1. Who is responsible
+## 1. Information you provide
 
-Dr Aran Castro
-Email: arancastro17@gmail.com
-Website: https://draran.online
-Phone: +91 74187 42406
+- **Account information:** Firebase Authentication processes your email address, account identifier and authentication credentials. FreeBills does not store your account password in its business database.
+- **Business records:** The app stores the business profile, customers and suppliers, products, invoices, estimates, purchases, returns, payments, expenses, cash/bank entries, stock records, reports, logo, signature and related files that you enter or create.
+- **Device token:** If Firebase Cloud Messaging is enabled, the app may register a device token under your signed-in account to support account-scoped notifications.
 
-## 2. What the app stores, and where
+## 2. Local storage and cloud backups
 
-The app stores the following on your phone only, in its private storage:
+The working business database is stored in Android app-private storage. FreeBills creates ZIP backup archives containing the business database and associated invoice PDFs, logo and signature files. When internet access is available, the app uploads these archives to a private Supabase Storage bucket under the signed-in Firebase account identifier. Access is restricted by account-scoped authorization policies.
 
-- your business profile (name, address, phone, email, GSTIN, UPI ID, bank details,
-  Udyam number, logo, signature);
-- your customers and suppliers (name, phone, GSTIN, address, balances);
-- your items, bills, estimates, returns, payments and expenses;
-- your settings (theme, bill numbering, printer, app lock on or off).
+The app may refresh the archive after business data changes, during periodic checks while the app is running, and when you sign in or reopen the app. Cloud backup and restore require internet access. Local records remain available for offline use after sign-in, subject to local storage and account-verification safeguards.
 
-None of this is sent to the developer or to any server run by the developer. The
-developer cannot see it.
+Cloud backup is a snapshot/restore service; it is not a live, row-by-row multi-device database synchronisation service.
 
-## 3. What leaves your phone, and only when you choose
+Backup archives are transmitted over HTTPS and stored in private account-scoped storage. They are **not separately password-protected or end-to-end encrypted by FreeBills**. Protect your device, account credentials and exported backup files.
 
-- **Sharing a bill or report.** When you tap WhatsApp, Share PDF, Print or Share
-  as Excel, the file goes to the app or printer you pick. What that app does with
-  it is governed by its own policy (for example WhatsApp's).
-- **Backup files.** "Back up now" saves a file where you choose (Google Drive,
-  Downloads, a pen drive). The file holds all your data and is not password
-  protected. Keep it somewhere private. The app also keeps up to seven automatic
-  copies inside its own storage; they are deleted when you uninstall the app.
-- **Android Auto Backup.** Android may keep an encrypted copy of the app's data
-  in your Google account when your phone has a screen lock. You can switch this
-  off in your phone's backup settings.
-- **Bluetooth printing.** Receipts are sent to the Bluetooth printer you select.
+You can also create manual backup files and choose a destination such as Google Drive, Downloads, removable storage or another document provider. Manual backup files are not password-protected or encrypted by FreeBills.
 
-## 4. Permissions
+## 3. Contacts, images and sharing
 
-| Permission | Why |
-|---|---|
-| Nearby devices (Bluetooth) | To print receipts on your paired thermal printer. Used only when you print or choose a printer. |
-| Internet | Declared because the Google barcode scanner module is downloaded by Google Play services the first time you scan. The app itself does not send your business data over the internet. |
-| Contacts | The app does **not** hold the contacts permission. When you choose "From contacts", Android's own contact picker opens; only the name and phone number of the contact you pick are given to the app. |
+- If you choose a contact through Android's system picker, the selected name and phone number are made available to save in FreeBills.
+- If you choose a logo or signature through Android's photo picker, the selected image is stored locally and may be included in a cloud backup.
+- Documents are sent to the share target, printer or app you select.
 
-The app does not use your location, camera permission, microphone, photos library
-or SMS. Choosing a logo or signature uses the Android photo picker, which gives
-the app only the image you select.
+## 4. Advertising and Google AdMob
 
-## 5. Barcode scanning
+FreeBills uses the Google Mobile Ads SDK (AdMob) to request and display ads in the free version. The Google User Messaging Platform (UMP) SDK requests and stores consent choices where required. FreeBills checks UMP's `canRequestAds()` result before initializing the ads SDK or requesting banner and interstitial ads. When UMP says a privacy-options entry point is required, the app shows **Settings → Legal → Privacy choices** so you can review or change your choices.
 
-Barcode scanning uses Google's code scanner (ML Kit through Google Play
-services). Scanning happens on your phone. Google Play services may collect
-technical and usage information as described in Google's own terms and privacy
-policy; that information is handled by Google, not by this app.
+Google and its advertising partners may automatically collect or receive information such as advertising/device identifiers, IP address, app and ad interactions, approximate device or network information and diagnostics to deliver, measure, limit and prevent invalid advertising. The exact information and processing may depend on device settings, consent choices, region and Google services.
 
-## 6. UPI payment codes
+See [Google advertising technologies](https://policies.google.com/technologies/ads) and the [Google Privacy Policy](https://policies.google.com/privacy).
 
-The UPI QR code on a bill or at the counter is created on your phone from your
-UPI ID and the amount. The app does not process, see or store any payment. The
-payment is made between the customer's UPI app and your bank.
+## 5. Subscriptions and Google Play Billing
 
-## 7. App lock
+Where available, optional subscriptions through Google Play provide an ad-free experience. Google Play processes payment details and subscription renewals under its own terms. FreeBills receives purchase-status information needed to determine whether ads should be disabled. FreeBills does not receive your full payment card details. Manage or cancel subscriptions through Google Play.
 
-If you switch on App lock, the app asks for your fingerprint, face or phone
-screen lock using Android's own system. The app never sees your fingerprint or
-PIN. While the lock is on, screenshots and the recent-apps picture of the app
-are blocked.
+## 6. Third-party services
 
-## 8. Children
+FreeBills uses:
+- **Firebase Authentication** for account sign-in and authentication.
+- **Firebase Cloud Messaging and Firestore** for device-token registration under the signed-in account.
+- **Supabase Storage** for private storage and retrieval of account-scoped backup archives.
+- **Google AdMob and UMP** for advertising in the free version and consent/privacy-choice management where required.
+- **Google Play Billing** for subscription purchase and status processing.
+- **Google Play services code scanning** for barcode scanning components and related technical diagnostics.
 
-The app is meant for business owners and is not directed at children.
+These providers process information under their own privacy terms and service policies. See the [Google Privacy Policy](https://policies.google.com/privacy) and [Supabase Privacy Policy](https://www.supabase.com/privacy).
 
-## 9. Your choices and deleting your data
+## 7. Permissions and device features
 
-- To delete the data in the app, use the phone's Settings › Apps › Modern
-  Kallaa Petti › Storage › Clear data, or uninstall the app.
-- Backup files you saved yourself (for example on Google Drive) must be deleted
-  by you.
-- Customers' details belong to your business. You are responsible for using them
-  in line with the law that applies to your business.
+Internet is used for account authentication, cloud backup, advertising, billing status and external links. Bluetooth/Nearby devices supports printing. Android's contact and photo pickers are used only when selected. Android verifies device credentials for optional app lock; FreeBills does not receive biometric templates or PINs. The app does not require camera, microphone, location, SMS or broad contacts access for core billing functions.
+
+## 8. Retention and account deletion
+
+Local records remain on your device until cleared or the app is uninstalled. Cloud backup archives remain in private storage associated with your account until removed. You can initiate an account-deletion request from **FreeBills → Settings → Account → Request account deletion**. This opens a pre-filled email containing your account email and Firebase user ID. You can also submit a request without the app at the [FreeBills account deletion page](legal/account-deletion.html).
+
+After verifying a request, Ghost Group of Industries deletes the Firebase Authentication account, the account's Supabase cloud backup objects and its Firestore device-token records. We aim to complete verified requests within 30 days. Information required to be retained for legitimate legal, security or fraud-prevention reasons may be retained for the required period; the reason will be explained to the requester.
+
+Account deletion does not remotely erase local business data on every device or manual backup files saved to Google Drive, Downloads, removable storage, email or another provider. Clear FreeBills app storage or uninstall the app on each device and delete those exported copies separately. Active Google Play subscriptions must be cancelled separately in Google Play.
+
+## 9. Children and security
+
+FreeBills is a business tool intended for adults, not children. Protect your device, account credentials and exported backup files. No storage or transmission method is completely risk-free.
 
 ## 10. Changes to this policy
 
-If the app changes in a way that affects this policy, the policy will be updated
-and the date at the top will change. The current version is always at
-https://github.com/AranCastro/EasyBill/blob/main/docs/privacy-policy.md
+This policy may be updated when app functionality, third-party components or legal requirements change. The effective date above will be updated. The current policy is also available at [docs/legal/privacy-policy.html](legal/privacy-policy.html).
 
 ## 11. Contact
 
-Questions about this policy: arancastro17@gmail.com
+**Ghost Group of Industries**  
+Email: [lucky.org04@gmail.com](mailto:lucky.org04@gmail.com)
+
+This policy is an informational disclosure and is not legal advice.

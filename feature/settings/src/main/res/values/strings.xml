@@ -18,13 +18,21 @@
     <string name="settings_printer">Printer</string>
     <string name="settings_printer_summary">Bluetooth thermal printer, paper size</string>
     <string name="settings_data">Data</string>
-    <string name="settings_backup">Backup and restore</string>
-    <string name="settings_backup_summary">Daily copy on this phone, backup to Google Drive</string>
-    <string name="settings_about">About</string>
-    <string name="settings_version">Modern Kallaa Petti · v%1$s</string>
-    <string name="settings_about_summary">Credits, licence and privacy policy</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_summary">Automatic private cloud backup and restore</string>
     <string name="settings_security">Security</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_summary">Ask for your fingerprint, face or screen lock when the app opens and after it has been away for a minute</string>
     <string name="settings_app_lock_unavailable">Set a screen lock (PIN, pattern or fingerprint) on your phone first</string>
+    <string name="settings_legal">Legal</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_privacy_policy_summary">How FreeBills handles your information</string>
+    <string name="settings_terms">Terms and conditions</string>
+    <string name="settings_terms_summary">Rules for using FreeBills</string>
+    <string name="settings_privacy_choices">Privacy choices</string>
+    <string name="settings_privacy_choices_summary">Review or change your advertising privacy preferences</string>
+    <string name="settings_request_account_deletion">Request account deletion</string>
+    <string name="settings_request_account_deletion_summary">Request deletion of your account and associated cloud data</string>
+    <string name="settings_account_deletion_confirmation">This opens an email request to Ghost Group of Industries with your account email and ID filled in. Support will delete the account and associated cloud backup data. You must also delete local app data and any manual backup files saved elsewhere.</string>
+    <string name="settings_continue_to_email">Continue to email</string>
 </resources>

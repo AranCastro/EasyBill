@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
@@ -25,9 +26,11 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import online.draran.billing.core.data.BusinessRepository
+import online.draran.billing.core.database.BillingDatabase
 import online.draran.billing.core.data.ExpenseRepository
 import online.draran.billing.core.data.InvoiceDraft
 import online.draran.billing.core.data.InvoiceRepository
@@ -72,6 +75,7 @@ class AppJourneyTest {
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
 
     @Inject lateinit var business: BusinessRepository
+    @Inject lateinit var db: BillingDatabase
     @Inject lateinit var items: ItemRepository
     @Inject lateinit var parties: PartyRepository
     @Inject lateinit var invoices: InvoiceRepository
@@ -79,7 +83,14 @@ class AppJourneyTest {
     @Inject lateinit var expenses: ExpenseRepository
     @Inject lateinit var branding: online.draran.billing.core.data.BrandingManager
 
-    @Before fun inject() = hilt.inject()
+    @Before fun inject() {
+        hilt.inject()
+        // Every journey starts from a genuinely fresh business database. HiltTestApplication
+        // keeps its Room singleton between test methods, so without this reset later tests
+        // inherit onboarding and invoices from earlier journeys.
+        runBlocking(Dispatchers.IO) { db.clearAllTables() }
+        compose.activityRule.scenario.recreate()
+    }
 
     private var shot = 0
     private var prefix = "journey"
@@ -90,7 +101,12 @@ class AppJourneyTest {
     }
 
     private fun waitForText(text: String, timeout: Long = 10_000) {
-        compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        } catch (failure: Throwable) {
+            compose.onRoot().printToLog("APP_JOURNEY_WAIT_FAILED: $text")
+            throw failure
+        }
     }
 
     private fun clickFab(label: String) {
@@ -271,8 +287,8 @@ class AppJourneyTest {
         waitForText("Bill numbering")
         capture("invoice_settings")
         back()
-        clickText("Backup and restore")
-        waitForText("Back up now")
+        clickText("Backup")
+        waitForText("Sync now")
         capture("backup")
         back()
         back()

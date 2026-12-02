@@ -1,6 +1,8 @@
 package online.draran.billing.feature.settings
 
 import android.os.Build
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +25,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +40,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +48,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -54,6 +61,7 @@ import online.draran.billing.core.designsystem.theme.BillingTheme
 import online.draran.billing.core.designsystem.theme.Spacing
 import online.draran.billing.core.model.ThemeMode
 import online.draran.billing.core.model.UserPreferences
+import com.google.firebase.auth.FirebaseAuth
 
 @Composable
 fun SettingsRoute(
@@ -63,7 +71,9 @@ fun SettingsRoute(
     onInvoiceSettings: () -> Unit = {},
     onPrinter: () -> Unit = {},
     onBackup: () -> Unit = {},
-    onAbout: () -> Unit = {},
+    onSignOut: () -> Unit = {},
+    privacyOptionsRequired: Boolean = false,
+    onPrivacyOptions: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
@@ -85,7 +95,9 @@ fun SettingsRoute(
         onInvoiceSettings = onInvoiceSettings,
         onPrinter = onPrinter,
         onBackup = onBackup,
-        onAbout = onAbout,
+        onSignOut = onSignOut,
+        privacyOptionsRequired = privacyOptionsRequired,
+        onPrivacyOptions = onPrivacyOptions,
     )
 }
 
@@ -104,8 +116,14 @@ fun SettingsScreen(
     onInvoiceSettings: () -> Unit = {},
     onPrinter: () -> Unit = {},
     onBackup: () -> Unit = {},
-    onAbout: () -> Unit = {},
+    onSignOut: () -> Unit = {},
+    privacyOptionsRequired: Boolean = false,
+    onPrivacyOptions: () -> Unit = {},
 ) {
+    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    var showSignOutDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var showAccountDeletionDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -184,6 +202,22 @@ fun SettingsScreen(
                 )
             }
 
+            item { SectionLabel(stringResource(R.string.settings_legal)) }
+            item {
+                val legalRows = buildList {
+                    add(SettingEntry(AppIcons.Database, R.string.settings_privacy_policy, R.string.settings_privacy_policy_summary, {
+                        uriHandler.openUri("https://luckyorg04-bit.github.io/EasyBill/docs/legal/privacy-policy.html")
+                    }))
+                    add(SettingEntry(AppIcons.NotePencil, R.string.settings_terms, R.string.settings_terms_summary, {
+                        uriHandler.openUri("https://luckyorg04-bit.github.io/EasyBill/docs/legal/terms-and-conditions.html")
+                    }))
+                    if (privacyOptionsRequired) {
+                        add(SettingEntry(AppIcons.ShieldCheck, R.string.settings_privacy_choices, R.string.settings_privacy_choices_summary, onPrivacyOptions))
+                    }
+                }
+                SettingsGroup(legalRows)
+            }
+
             item { SectionLabel(stringResource(R.string.settings_security)) }
             item {
                 SurfaceCard {
@@ -204,18 +238,75 @@ fun SettingsScreen(
                 }
             }
 
-            item { SectionLabel(stringResource(R.string.settings_about)) }
+            item { SectionLabel("Account") }
             item {
+                val signedInEmail = runCatching { FirebaseAuth.getInstance().currentUser?.email.orEmpty() }.getOrDefault("")
                 SurfaceCard {
-                    ListRow(
-                        title = stringResource(R.string.settings_version, versionName),
-                        subtitle = stringResource(R.string.settings_about_summary),
-                        icon = AppIcons.Info,
-                        onClick = onAbout,
-                    )
+                    Column {
+                        ListRow(
+                            title = stringResource(R.string.settings_request_account_deletion),
+                            subtitle = stringResource(R.string.settings_request_account_deletion_summary),
+                            icon = AppIcons.Trash,
+                            onClick = { showAccountDeletionDialog = true },
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        ListRow(
+                            title = "Sign out",
+                            subtitle = if (signedInEmail.isBlank()) "Sign out of this account" else signedInEmail,
+                            icon = AppIcons.Lock,
+                            onClick = { showSignOutDialog = true },
+                        )
+                    }
                 }
             }
         }
+    }
+    if (showAccountDeletionDialog) {
+        AlertDialog(
+            onDismissRequest = { showAccountDeletionDialog = false },
+            title = { Text(stringResource(R.string.settings_request_account_deletion)) },
+            text = { Text(stringResource(R.string.settings_account_deletion_confirmation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showAccountDeletionDialog = false
+                    val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+                    val email = user?.email.orEmpty()
+                    val uid = user?.uid.orEmpty()
+                    val subject = Uri.encode("FreeBills account deletion request")
+                    val body = Uri.encode(
+                        "Please delete my FreeBills account and associated data.\n\n" +
+                            "Account email: $email\nFirebase UID: $uid\n\n" +
+                            "Please remove the Firebase Authentication account, related Supabase cloud backup archives and Firestore device tokens. " +
+                            "I understand I must also delete local app data and any manual backup files saved on my devices or other storage providers.",
+                    )
+                    val mailto = Uri.parse("mailto:lucky.org04@gmail.com?subject=$subject&body=$body")
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_SENDTO, mailto))
+                    }.onFailure {
+                        uriHandler.openUri("https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html")
+                    }
+                }) { Text(stringResource(R.string.settings_continue_to_email)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAccountDeletionDialog = false }) { Text("Cancel") }
+            },
+        )
+    }
+    if (showSignOutDialog) {
+        AlertDialog(
+            onDismissRequest = { showSignOutDialog = false },
+            title = { Text("Sign out?") },
+            text = { Text("You will need to log in again to access FreeBills.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSignOutDialog = false
+                    onSignOut()
+                }) { Text("Sign out") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignOutDialog = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 

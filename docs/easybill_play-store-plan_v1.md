@@ -1,216 +1,126 @@
-# Modern Kallaa Petti: Google Play Release Plan (v1)
+# FreeBills — Google Play release checklist (2.2.4)
 
-Prepared on 29 October 2026, for version 2.1.0. Updated the same day: the app bundle, the
-store graphics and the store texts are now ready (sections 2 and 4). The app is already published as a signed APK
-on GitHub Releases (see `easybill_release-plan_v1.md`). This plan covers the additional steps
-needed to publish the same app on Google Play. Play rules change often; each item marked
-*check* should be confirmed in Play Console on the day it is done.
+**Last reviewed:** 1 December 2026  
+**Package:** `com.ghostgroup.freebills`  
+**Version:** `2.2.4` · **versionCode:** `20204`  
+**Publisher:** Ghost Group of Industries
 
-## 0. Summary
+This document replaces the original offline-only Play release plan. FreeBills now uses Firebase Authentication, private Supabase Storage backups, AdMob and Google Play Billing. Do not submit the old Data safety answers or old store description.
 
-| Step | Who | Time |
-|---|---|---|
-| 1. Developer account (personal), identity verification | Owner | 2 to 7 days |
-| 2. Android App Bundle (`.aab`) in the release workflow | Done | |
-| 3. Play App Signing with the existing release key | Owner, with the steps below | 30 minutes |
-| 4. Store listing (text, icon, feature graphic, screenshots) | Done; owner approves | |
-| 5. App content forms (privacy, Data safety, rating, financial features) | Owner, with the answers below | 1 to 2 hours |
-| 6. Closed test: 12 testers, 14 days without a break | Owner and testers | 14 days or more |
-| 7. Apply for production access, then publish | Owner | up to about 7 days for review |
+## 1. Release build and signing
 
-Table 1. Steps to the first Play release. The full path takes about three to four weeks,
-most of it the closed test.
+The GitHub Actions workflow builds the **release APK and release AAB only**. It runs unit/database/app journey tests and lint, verifies the APK and AAB certificate SHA-256 against `EXPECTED_CERT_SHA256`, and uploads signed artifacts only when all checks pass. CI does not publish a debug APK.
 
-## 1. Developer account
+Use the existing Play upload keystore already configured for this app. Do not generate, replace or rotate it.
 
-- Register at play.google.com/console with the Google account that should own the app.
-  One-time fee of US$25.
-- **Account type: Personal**, unless the app is to be published under a registered
-  organisation (for example Geospatial Campus as a legal entity). An organisation account
-  needs a D-U-N-S number and the organisation's documents.
-- Google verifies identity with a government ID and checks the phone number and email.
-  Some contact details are shown on the store listing; read the form carefully before
-  submitting.
-- **Personal accounts created after 13 November 2023 must run a closed test with at least
-  12 testers, opted in continuously for at least 14 days, before production is unlocked**
-  ([Google Play Console Help, answer 14151465](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en-GB)).
-  Third-party guides report that some organisation accounts are exempt *(check)*.
+GitHub Actions secrets:
+- `RELEASE_KEYSTORE_BASE64`
+- `RELEASE_KEY_ALIAS`
+- `RELEASE_STORE_PASSWORD`
+- `RELEASE_KEY_PASSWORD`
 
-## 2. App bundle
+GitHub Actions repository variable:
+- `EXPECTED_CERT_SHA256` — existing upload certificate fingerprint, hexadecimal without colons.
 
-Play accepts only Android App Bundles (`.aab`) for new apps. **Done:** the release workflow
-now also runs `./gradlew :app:bundleRelease`, signs the bundle with `jarsigner` using the same
-keystore secrets, checks its certificate against `EXPECTED_CERT_SHA256` (the run stops on any
-other certificate), and attaches `ModernKallaaPetti-vX.Y.Z.aab` and its `.sha256` to the GitHub
-release next to the APK. Download the `.aab` from the release page and upload it to Play
-Console. `tools/sign-release.sh` signs a locally built bundle the same way.
+**Important — Play App Signing:** the upload certificate used to sign the AAB is not necessarily the same as the Play app-signing certificate used by Google to sign APKs delivered to users. Check both fingerprints in Play Console. A directly distributed GitHub APK signed with the upload key may not update in place to a Play-installed app if Play uses a different app-signing key. Do not change either key to try to make them match without a migration plan.
 
-The first release that carries a bundle is the next one run through the workflow (2.1.0 was
-published before this change). To get a bundle for 2.1.0 itself, run the workflow with
-version `2.1.1` after raising the version, or sign a local build with the script.
+## 2. Store listing files
 
-The APK on GitHub and the bundle on Play share one `versionCode` sequence
-(`MAJOR × 10000 + MINOR × 100 + PATCH`). A number can never be used twice on Play.
+The current listing content is in `fastlane/metadata/android/en-IN/`:
+- `title.txt`
+- `short_description.txt`
+- `full_description.txt`
+- `changelogs/20204.txt`
 
-## 3. Signing: keep one key for GitHub and Play
+Review the screenshots and graphics before upload. The current text discloses account sign-in, private cloud backups, ads and optional subscriptions. Do not restore the old wording that claimed there was no account, no advertising or no network transfer.
 
-Play App Signing is compulsory for new apps. Play re-signs every download with the **app
-signing key**. If Play generates a new key, phones that installed the GitHub APK cannot
-update from Play (and the other way round) without uninstalling.
+**Public legal URLs deployed by the GitHub Pages workflow:**
 
-**Recommendation: give Play the existing release key** (alias `kallaapetti`, SHA-256
-`42:65:F6:84:…:F7:33:D0:F8`):
+- Privacy policy: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/privacy-policy.html`
+- Account deletion: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html`
+- Terms: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/terms-and-conditions.html`
 
-1. Play Console › the app › Test and release › Setup › App signing › choose to use your own
-   key ("Export and upload a key from Java keystore").
-2. Download Google's PEPK tool from that page and run it on the computer that holds
-   `kallaa-petti-release.jks` (the page shows the exact command). It writes an encrypted
-   file; upload that file.
-3. Upload the first `.aab`, signed with the same key (it then also serves as the upload key).
-4. After the upload, confirm that the SHA-256 shown under App signing equals the fingerprint
-   above.
+Verify all three URLs after the Pages workflow deploys from `release/freebills-2.2.3`. The source files are under `docs/legal/`; the Markdown policy copy is `docs/privacy-policy.md`. The in-app Settings links use these deployed `docs/legal` URLs.
 
-Never upload the `.jks` file or its password anywhere else. Keep both backup copies.
+## 3. App content and Data safety
 
-## 4. Store listing
+Complete the Play Console forms using the current shipped SDKs and behavior. The following is an inventory to help complete the form; it is not a substitute for reviewing Google's current definitions.
 
-**Done:** all texts and images are in `fastlane/metadata/android/en-IN/` (the layout read by
-Play upload tools and by F-Droid). Choose **English (India) – en-IN** as the default language
-in Play Console and paste from these files:
-
-| File | Use in Play Console |
+| Area | Current behavior to disclose |
 |---|---|
-| `title.txt` | App name |
-| `short_description.txt` | Short description |
-| `full_description.txt` | Full description |
-| `changelogs/20100.txt` | Release notes for 2.1.0 (versionCode 20100) |
-| `images/icon.png` | App icon, 512 × 512 |
-| `images/featureGraphic.png` | Feature graphic, 1024 × 500 |
-| `images/phoneScreenshots/1.png` to `7.png` | Phone screenshots, 1080 × 1920, in this order |
+| Account | Firebase Authentication email/password sign-in; email and Firebase account identifier |
+| Business and financial records | Invoices, payments, expenses, stock, customers/suppliers and related business records are stored locally and included in account-scoped ZIP backups uploaded to Supabase Storage |
+| Images and documents | Business logo, signature and generated invoice PDFs may be included in backups |
+| Cloud provider | Supabase Storage; private bucket with account-UID-scoped access policies |
+| Authentication / device tokens | Firebase Authentication; Firebase Firestore stores the signed-in account's FCM device token |
+| Advertising and consent | Google AdMob may collect advertising/device identifiers, IP/network information, app/ad interactions and diagnostics. Google UMP collects and stores privacy choices where required; ad requests are gated on UMP's `canRequestAds()` result |
+| Purchases | Google Play Billing processes subscription purchases; FreeBills reads purchase status to control ads |
+| Data in transit | App backup/auth requests use HTTPS |
+| Deletion | In-app Settings → Account → Request account deletion and the external account-deletion page provide request paths. Support manually deletes the Firebase account, UID-scoped Supabase backup objects and Firestore device tokens; local device data and manual exports are deleted by the user. |
 
-Table 2a. Files to upload. The screenshots come from the real app with a demo shop
-(`StoreScreenshotsTest`); `python3 tools/store/make_store_graphics.py` adds the captions and
-rebuilds every image after a screen changes.
+**Do not declare “no data collected”, “no data shared”, “no account”, or “no ads”.** The app's backup ZIP is not separately password-protected or end-to-end encrypted by FreeBills. Do not claim end-to-end encryption. Check the cloud provider's current documentation before making any at-rest encryption statement.
 
-| Field | Limit | Draft |
-|---|---|---|
-| App name | 30 characters | Modern Kallaa Petti (19) |
-| Short description | 80 characters | Free GST billing, stock, payments and reports for Indian shops. Works offline. (78) |
-| Category | | Business |
-| Contact email | | arancastro17@gmail.com |
-| Website | | https://draran.online |
-| Privacy policy | public web page, not a PDF | https://github.com/AranCastro/EasyBill/blob/main/docs/privacy-policy.md (or a copy on draran.online) |
+Other declarations to review:
+- **Ads:** Yes. The free version may display AdMob ads.
+- **App access:** Sign-in is required. Provide Play reviewers with working test-account credentials through the Play Console app-access instructions; do not put credentials in this repository.
+- **Target audience:** Business utility intended for adults; not designed for children.
+- **Financial features:** Record-keeping only. FreeBills does not lend money, arrange loans, hold funds or process payments.
+- **Government/news/health:** Not a government or news app and not a health service.
+- **Data deletion:** In-app Settings → Account → Request account deletion and the public account-deletion page provide request paths. The public URL is `https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html`. Support must process Firebase, Supabase and Firestore deletion using the internal runbook.
 
-Table 2. Store listing fields and drafts.
+## 4. Subscription products
 
-**Full description (draft, under 4,000 characters):**
+The app currently defines these Google Play subscription product IDs:
+- `freebills_monthly_69` — Monthly, fallback display ₹69
+- `freebills_quarterly_199` — Quarterly, fallback display ₹199
+- `freebills_yearly_599` — Yearly, fallback display ₹599
 
-> Modern Kallaa Petti is a free billing app for shops, traders, salons, clinics, tutors and
-> other small businesses in India. Everything is stored on your phone. There is no sign-up,
-> no advertisement and no subscription.
->
-> Bills: GST and non-GST bills, estimates, purchase bills, sale and purchase returns, UPI QR
-> on every bill, PDF sharing on WhatsApp, and Bluetooth thermal printing (58 mm and 80 mm).
-> Counter billing for walk-in customers, with barcode scanning.
->
-> Stock and parties: items with HSN, tax rate and stock alerts; customers and suppliers with
-> balances, statements and payment reminders. Add a customer from the phone's contacts.
->
-> Money: payments in and out, expenses, and Capital and loans to track your own money and
-> loans from family or a bank until they are repaid.
->
-> Reports: sales and purchase registers, profit and loss, day book, item-wise sales, stock,
-> GST summary (GSTR-1 and GSTR-3B totals), party balances, expenses, cash flow, and capital
-> and loans, as PDF or Excel (CSV).
->
-> Safety: backup to Google Drive or a pen drive, restore with checks, and an optional app
-> lock. Free and open source under the MIT licence.
+The app only enables purchase when the corresponding product is returned by Google Play. Confirm that the exact product IDs, base plans, prices, regions and subscription status are published and active in Play Console. The app currently has **no one-month free-trial implementation** and no server-side purchase/entitlement verification service; do not advertise a free trial or server-verified entitlement.
 
-**Graphics (Claude can produce these from the app's own screens and icon):**
+## 5. Consent and account deletion
 
-- App icon: 512 × 512 px, 32-bit PNG, at most 1 MB.
-- Feature graphic: 1024 × 500 px, JPEG or 24-bit PNG without transparency.
-- Phone screenshots: two to eight, JPEG or 24-bit PNG, each side 320 to 3,840 px, and the
-  long side no more than twice the short side. The current test screenshots (1233 × 2673)
-  are too tall for this rule, so new ones will be made at 1080 × 1920.
+The app integrates Google UMP. It refreshes consent information on each app launch, shows any required consent form, checks `canRequestAds()` before initializing AdMob or requesting ads, and exposes **Settings → Legal → Privacy choices** when UMP requires that entry point.
 
-## 5. App content forms (Play Console › Policy › App content)
+Before production, configure the required GDPR and applicable US-state privacy messages in **AdMob → Privacy & messaging** for the correct FreeBills app. UMP can only display messages configured in the AdMob account. Test the consent form and privacy-options entry point using UMP test-device settings and an EEA test geography.
 
-| Form | Answer |
-|---|---|
-| Privacy policy | The URL in Table 2 |
-| Ads | No ads |
-| App access | All features work without an account or login |
-| Content rating (IARC questionnaire) | Business utility; no violence, gambling, user-generated content shared with others or location sharing. Expected rating: Everyone / 3+ |
-| Target audience | 18 and over (a business tool, not designed for children) |
-| News app | No |
-| Government app | No |
-| Financial features | The app keeps the shop's own records only. It does not lend money, arrange loans, take payments or hold money. Capital and loans is a record of money the owner borrowed, not a loan product. Answer that the app provides no financial services *(check the exact wording of the options)* |
-| Health | No |
-| Data safety | See below |
+Account deletion is request-based:
+- In-app: **Settings → Account → Request account deletion** opens a pre-filled email with the signed-in account email and Firebase UID.
+- Outside the app: `https://luckyorg04-bit.github.io/EasyBill/docs/legal/account-deletion.html`
+- Support verifies the request and deletes the Firebase Authentication account, every Supabase Storage object under that UID, and the user's Firestore device-token records. Follow `docs/legal/account-deletion-procedure.md`.
+- Users must separately clear local app data on each device and delete manual backup exports. Active Google Play subscriptions must be cancelled separately.
 
-Table 3. App content declarations.
+## 6. Pre-release checklist
 
-**Data safety.** The app's own code sends nothing off the phone; bills, parties and reports
-stay in its database. Two Google components need care:
+- [ ] CI run for the final PR head is green.
+- [ ] Download the signed release APK and AAB from the same successful run.
+- [ ] Verify both signatures against `EXPECTED_CERT_SHA256`.
+- [ ] Confirm the AAB's upload certificate and Play App Signing certificate in Play Console.
+- [ ] Confirm package name `com.ghostgroup.freebills`, version `2.2.4`, versionCode `20204`.
+- [ ] Verify the privacy-policy and account-deletion URLs are publicly reachable.
+- [ ] Configure GDPR and applicable US-state privacy messages in AdMob Privacy & messaging; test UMP consent and the privacy-options entry point.
+- [ ] Update the Play Console Data safety form and app-access instructions.
+- [ ] Upload the new 1024×500 PNG feature graphic; do not reuse the removed “No sign-up · No ads” image.
+- [ ] Test Settings → Account → Request account deletion and verify the pre-filled email includes the correct account email and Firebase UID.
+- [ ] Verify the three subscription products in Play Console; do not claim they are purchasable until active.
+- [ ] Test sign-up, sign-in, sign-out, account switching, cloud restore, offline use, invoice PDF generation, logo/signature restore, manual backup, Bluetooth printing and barcode scanning on a real Android device.
+- [ ] Test with a second account and confirm no previous account's invoices, PDFs, logo or local backup list are exposed.
+- [ ] Test a fresh installation on another device with internet access and restore the correct account archive.
 
-- **Google code scanner (ML Kit, through Google Play services).** Google's ML Kit data
-  disclosure lists device information, application information, device or other identifiers,
-  performance metrics, API configuration and error codes, sent to Google over HTTPS for
-  diagnostics and not passed to third parties
-  ([ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure)).
-  Declare these as collected (App info and performance; Device or other IDs), purpose
-  "Analytics" or "App functionality", encrypted in transit, not shared.
-- **Android Auto Backup** copies the database to the user's own Google account. This is a
-  system service under the user's control, not collection by the developer.
+## 7. Cloud backup behavior and limits
 
-Data deletion: the user deletes data by clearing app storage or uninstalling; no account
-exists, so no account-deletion page is needed.
+The app stores operational records in its local Room database. It creates compressed ZIP snapshots containing the database, invoice PDFs, logo and signature, then uploads them to the private `freebills-files` Supabase Storage bucket under the signed-in Firebase UID.
 
-**Permissions to explain if Play asks:** Internet (used by Google Play services for the
-scanner module), Bluetooth connect and scan (thermal printer). The app does not ask for the
-camera, contacts, location, SMS or storage permissions.
+This is **snapshot backup and restore, not live row-by-row multi-device synchronisation**. Sync is attempted after database changes, periodically while the app is running, and when the app is opened or the user signs in. If the app is offline, a same-account verified local copy can still be used; pending account transitions remain blocked until the correct archive can be verified. The next online launch retries.
 
-## 6. Closed test (14 days)
+The current Supabase bucket has a 50 MB per-object limit. Backup archives are not encrypted by FreeBills at the application layer. The privacy policy and terms disclose these limitations.
 
-1. Play Console › Testing › Closed testing › create a track, upload the `.aab`.
-2. Add at least 15 testers (more than 12, in case some drop out) by email list or a
-   Google Group. Good candidates: Geospatial Campus colleagues, family, and shop owners
-   who already use the GitHub APK, such as Mansoor Bohari.
-3. Each tester opens the opt-in link, accepts, and installs from Play. Testers who use the
-   GitHub APK must back up first, uninstall it, install from Play, then restore. This step
-   is not needed if Play uses the same signing key (section 3).
-4. Keep all testers opted in for 14 days in a row. Ask them to use the app at least every
-   few days and to send feedback; publish one small update during the test if possible.
-5. Day 15: Dashboard › Apply for production. Answer the questions about the test, the
-   feedback received and the changes made.
+## 8. Test and production rollout
 
-## 7. Production release
+If the Play Console account requires a closed test, follow the current Play Console requirement shown for that account; do not rely on an old tester-count or duration estimate in an earlier plan. Upload the signed AAB, test the release from Play, then apply for production access when Play Console allows it.
 
-1. Production › Create release › upload the `.aab` (or promote the tested release).
-2. Release notes from the README changelog (Indian English, under 500 characters per
-   language).
-3. Countries: India first; add others later if wanted.
-4. Staged rollout: 20 per cent for two days, then 100 per cent if there are no crashes in
-   Play Console › Quality › Android vitals.
-5. Upload the R8 mapping file for that version (it is attached to each GitHub release) so
-   crash reports are readable.
-
-## 8. After launch
-
-- Every later version: raise `versionName` and `versionCode`, run the release workflow
-  (APK and `.aab`), upload the `.aab` to Play, publish the same version on GitHub.
-- Answer Play policy emails promptly; most give 30 days.
-- **Android developer verification** for apps installed outside Play started on
-  30 September 2026 in Brazil, Indonesia, Singapore and Thailand, with a global rollout
-  planned for 2027; India is not in the first group
-  ([Android Authority](https://androidauthority.com/android-sideloading-developer-verification-first-wave-rollout-3717921)).
-  A verified Play developer account is expected to cover the GitHub APK as well *(check when
-  the rule reaches India)*.
-
-## 9. Status
-
-Done: the signed `.aab` in the release workflow (section 2), the icon, feature graphic and
-seven screenshots, and the store texts with release notes (section 4). The remaining steps
-need the owner: the developer account (section 1), Play App Signing with the existing key
-(section 3), the App content forms (section 5), and the closed test (section 6).
+For every later release:
+1. Increment `versionName` and `versionCode`.
+2. Update the matching Fastlane changelog.
+3. Run the complete CI workflow.
+4. Upload the signed AAB to the appropriate Play track.
+5. Retain the exact APK/AAB, SHA-256 fingerprints, mapping file and CI run details for that version.

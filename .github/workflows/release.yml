@@ -7,7 +7,7 @@ name: Release APK
 # Repository secrets (Settings > Secrets and variables > Actions):
 #   RELEASE_KEYSTORE_BASE64  base64 of the .jks file (tools/make-release-keystore.sh prints where it is)
 #   RELEASE_STORE_PASSWORD   keystore password
-#   RELEASE_KEY_ALIAS        key alias (kallaapetti)
+#   RELEASE_KEY_ALIAS        FreeBills release-key alias (freebills)
 #   RELEASE_KEY_PASSWORD     key password (the same as the store password for a PKCS12 keystore)
 # Repository variable:
 #   EXPECTED_CERT_SHA256     SHA-256 fingerprint of the release certificate, lower case, no colons.
@@ -128,7 +128,7 @@ jobs:
           umask 077
           echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
           BT="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
-          APK="ModernKallaaPetti-${TAG}.apk"
+          APK="FreeBills-${TAG}.apk"
           # 16 KB page alignment, then sign (v2 and v3 are enough for minSdk 26)
           "$BT/zipalign" -f -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
@@ -147,7 +147,7 @@ jobs:
           "$BT/zipalign" -c -P 16 -v 4 "$APK" | tail -1
           sha256sum "$APK" > "$APK.sha256"
           # The app bundle for Google Play: signed with the same key (it is also the upload key)
-          AAB="ModernKallaaPetti-${TAG}.aab"
+          AAB="FreeBills-${TAG}.aab"
           jarsigner -keystore "$KS" -storetype PKCS12 -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD \
             -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$AAB" app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
           # Android certificates are self-signed, so -strict is not used; the fingerprint check below is what counts
@@ -189,8 +189,8 @@ jobs:
           FLAGS=""
           case "$TAG" in *-*) FLAGS="--prerelease" ;; esac
           # For a tag pushed from git the tag exists; from Run workflow, GitHub creates it on this commit
-          gh release create "$TAG" --target "$GITHUB_SHA" $FLAGS --title "Modern Kallaa Petti ${TAG#v}" \
+          gh release create "$TAG" --target "$GITHUB_SHA" $FLAGS --title "FreeBills ${TAG#v}" \
             --notes-file notes.md \
-            "ModernKallaaPetti-${TAG}.apk" "ModernKallaaPetti-${TAG}.apk.sha256" \
-            "ModernKallaaPetti-${TAG}.aab" "ModernKallaaPetti-${TAG}.aab.sha256" \
+            "FreeBills-${TAG}.apk" "FreeBills-${TAG}.apk.sha256" \
+            "FreeBills-${TAG}.aab" "FreeBills-${TAG}.aab.sha256" \
             "mapping-${TAG}.txt"

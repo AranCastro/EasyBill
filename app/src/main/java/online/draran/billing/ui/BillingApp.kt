@@ -17,11 +17,13 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -35,6 +37,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import online.draran.billing.R
+import online.draran.billing.BuildConfig
+import online.draran.billing.ui.FreeBillsBannerAd
+import online.draran.billing.ui.FreeBillsSubscriptionDialog
 import online.draran.billing.core.designsystem.component.AppFab
 import online.draran.billing.core.designsystem.icon.AppIcons
 import online.draran.billing.core.model.CapitalKind
@@ -75,12 +80,10 @@ import online.draran.billing.feature.reports.ReportRoute
 import online.draran.billing.feature.reports.ReportsHubRoute
 import online.draran.billing.feature.settings.BackupRoute
 import online.draran.billing.feature.settings.InvoiceSettingsRoute
-import online.draran.billing.feature.settings.AboutRoute
 import online.draran.billing.feature.settings.MoreDestination
 import online.draran.billing.feature.settings.MoreScreen
 import online.draran.billing.feature.settings.PrinterSettingsRoute
 import online.draran.billing.feature.settings.SettingsRoute
-import online.draran.billing.navigation.NavAbout
 import online.draran.billing.navigation.NavBackup
 import online.draran.billing.navigation.NavBusinessProfile
 import online.draran.billing.navigation.NavCounter
@@ -124,6 +127,9 @@ fun BillingApp(
     onToggleTheme: () -> Unit,
     versionName: String,
     businessType: BusinessType = BusinessType.RETAIL,
+    onSignOut: () -> Unit = {},
+    privacyOptionsRequired: Boolean = false,
+    onPrivacyOptions: () -> Unit = {},
 ) {
     val nav = rememberNavController()
     val backStackEntry by nav.currentBackStackEntryAsState()
@@ -131,6 +137,7 @@ fun BillingApp(
         backStackEntry?.destination?.hierarchy?.any { it.hasRoute(tab.routeClass) } == true
     }
     var partiesTabType by remember { mutableStateOf(PartyType.CUSTOMER) }
+    var showSubscription by remember { mutableStateOf(false) }
 
     fun newBill(type: DocType, partyId: Long = 0) = nav.go(NavInvoiceEditor(type.name, partyId = partyId))
     fun openInvoice(id: Long) = nav.go(NavInvoiceDetail(id))
@@ -138,7 +145,9 @@ fun BillingApp(
     Scaffold(
         bottomBar = {
             if (currentTab != null) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                androidx.compose.foundation.layout.Column {
+                    FreeBillsBannerAd()
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
                     TopLevelDestination.entries.forEach { tab ->
                         val selected = tab == currentTab
                         NavigationBarItem(
@@ -157,6 +166,7 @@ fun BillingApp(
                                 )
                             },
                         )
+                    }
                     }
                 }
             }
@@ -207,6 +217,7 @@ fun BillingApp(
                     contentPadding = innerPadding,
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme,
+                    onSubscription = { showSubscription = true },
                     onNavigate = { d ->
                         when (d) {
                             DashboardDestination.NEW_SALE -> newBill(DocType.SALE)
@@ -264,7 +275,6 @@ fun BillingApp(
                             MoreDestination.REPORTS -> nav.go(NavReports)
                             MoreDestination.BACKUP -> nav.go(NavBackup)
                             MoreDestination.SETTINGS -> nav.go(NavSettings)
-                            MoreDestination.ABOUT -> nav.go(NavAbout)
                         }
                     },
                 )
@@ -338,6 +348,14 @@ fun BillingApp(
             }
             composable<NavInvoiceDetail> { entry ->
                 val r = entry.toRoute<NavInvoiceDetail>()
+                val adContext = LocalContext.current
+                LaunchedEffect(r.id, r.saved) {
+                    if (r.saved) {
+                        (adContext as? android.app.Activity)?.let {
+                            FreeBillsInterstitialAds.showAfterSave(it, BuildConfig.DEBUG)
+                        }
+                    }
+                }
                 InvoiceDetailRoute(
                     invoiceId = r.id,
                     justSaved = r.saved,
@@ -423,15 +441,17 @@ fun BillingApp(
                     onInvoiceSettings = { nav.go(NavInvoiceSettings) },
                     onPrinter = { nav.go(NavPrinter) },
                     onBackup = { nav.go(NavBackup) },
-                    onAbout = { nav.go(NavAbout) },
+                    onSignOut = onSignOut,
+                    privacyOptionsRequired = privacyOptionsRequired,
+                    onPrivacyOptions = onPrivacyOptions,
                 )
             }
-            composable<NavAbout> { AboutRoute(versionName = versionName, onBack = { nav.back() }) }
             composable<NavBusinessProfile> { BusinessProfileRoute(onBack = { nav.back() }) }
             composable<NavInvoiceSettings> { InvoiceSettingsRoute(onBack = { nav.back() }) }
             composable<NavPrinter> { PrinterSettingsRoute(onBack = { nav.back() }) }
             composable<NavBackup> { BackupRoute(onBack = { nav.back() }) }
         }
+        if (showSubscription) FreeBillsSubscriptionDialog(onDismiss = { showSubscription = false })
     }
 }
 

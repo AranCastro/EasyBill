@@ -43,7 +43,7 @@ class BackupManager @Inject constructor(
     private val autoDir: File get() = File(context.filesDir, "backups").apply { mkdirs() }
 
     fun suggestedFileName(): String =
-        "kallaa-petti-backup-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")) + ".zip"
+        "freebills-backup-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")) + ".zip"
 
     suspend fun exportTo(uri: Uri) = withContext(Dispatchers.IO) {
         context.contentResolver.openOutputStream(uri)?.use { write(it) } ?: error("Could not open the selected file. Choose it again.")
@@ -51,10 +51,70 @@ class BackupManager @Inject constructor(
     }
 
     suspend fun importFrom(uri: Uri) = withContext(Dispatchers.IO) {
-        context.contentResolver.openInputStream(uri)?.use { restore(it) } ?: error("Could not open the selected file. Choose it again.")
+        try {
+            context.contentResolver.openInputStream(uri)?.use { restore(it) }
+                ?: error("Could not open the selected file. Choose it again.")
+            // restore() closes the Room singleton before replacing the database file.
+            restartAfterRestore()
+        } catch (error: RestoreFailedException) {
+            if (error.needsRestart) restartAfterRestore()
+            throw error
+        }
     }
 
-    suspend fun restoreAuto(file: File) = withContext(Dispatchers.IO) { file.inputStream().use { restore(it) } }
+    /** Creates a complete database + branding ZIP for authenticated cloud transfer. */
+    suspend fun exportToFile(file: File, ownerUid: String? = null) = withContext(Dispatchers.IO) {
+        file.parentFile?.mkdirs()
+        try {
+            file.outputStream().use { write(it, ownerUid) }
+        } catch (error: Exception) {
+            file.delete()
+            throw error
+        }
+    }
+
+    /** Restores a downloaded cloud ZIP only when its embedded account owner matches the signed-in UID. */
+    suspend fun restoreFromFile(
+        file: File,
+        expectedOwnerUid: String? = null,
+        keepBeforeRestore: Boolean = true,
+    ) = withContext(Dispatchers.IO) {
+        file.inputStream().use { restore(it, keepBeforeRestore, expectedOwnerUid) }
+    }
+
+    /** Clears a previous account's local business data before another account is allowed to use this device. */
+    suspend fun clearLocalData() = withContext(Dispatchers.IO) {
+        db.close()
+        val database = context.getDatabasePath(BillingDatabase.NAME)
+        listOf("", "-wal", "-shm", "-journal").forEach { suffix -> File(database.path + suffix).delete() }
+        File(context.filesDir, BrandingManager.DIR).deleteRecursively()
+        File(context.filesDir, PDF_DIR).deleteRecursively()
+        clearLocalBackupsNow()
+    }
+
+    /** Removes only the visible local snapshots; used before switching accounts without touching the live DB. */
+    suspend fun clearLocalBackups() = withContext(Dispatchers.IO) {
+        clearLocalBackupsNow()
+    }
+
+    private fun clearLocalBackupsNow() {
+        // These archives contain complete business databases. Never expose a previous
+        // account's automatic or before-restore snapshots in the next account's backup list.
+        autoDir.deleteRecursively()
+        prefs.edit().remove(KEY_LAST).apply()
+        _lastBackup.value = null
+    }
+
+    suspend fun restoreAuto(file: File) = withContext(Dispatchers.IO) {
+        try {
+            file.inputStream().use { restore(it) }
+            // Reopen Room against the restored database before allowing more edits.
+            restartAfterRestore()
+        } catch (error: RestoreFailedException) {
+            if (error.needsRestart) restartAfterRestore()
+            throw error
+        }
+    }
 
     /** Copies kept in app storage, newest first: daily copies and the copies taken just before a restore. */
     fun autoBackups(): List<File> = autoDir.listFiles { f -> f.name.endsWith(".zip") }?.sortedByDescending { it.lastModified() }.orEmpty()
@@ -88,7 +148,7 @@ class BackupManager @Inject constructor(
         _lastBackup.value = now
     }
 
-    internal fun write(out: OutputStream) {
+    internal fun write(out: OutputStream, ownerUid: String? = null) {
         val sqlite = db.openHelper.writableDatabase
         // Fold the write-ahead log into the main file first; best effort, a busy reader can hold it back
         runCatching { sqlite.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() } }
@@ -98,16 +158,17 @@ class BackupManager @Inject constructor(
         // the log is copied too, so whatever the checkpoint could not fold in is still in the backup.
         sqlite.beginTransaction()
         try {
-            writeZip(out, dbFile, walFile.takeIf { it.exists() && it.length() > 0 })
+            writeZip(out, dbFile, walFile.takeIf { it.exists() && it.length() > 0 }, ownerUid)
         } finally {
             sqlite.endTransaction()
         }
     }
 
-    private fun writeZip(out: OutputStream, dbFile: File, walFile: File?) {
+    private fun writeZip(out: OutputStream, dbFile: File, walFile: File?, ownerUid: String? = null) {
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry(MANIFEST))
-            zip.write("app=Modern Kallaa Petti\nschema=${BillingDatabase.VERSION}\ncreated=${System.currentTimeMillis()}\n".toByteArray())
+            val ownerLine = ownerUid?.let { "ownerUid=$it\n" }.orEmpty()
+            zip.write("app=FreeBills\nschema=${BillingDatabase.VERSION}\ncreated=${System.currentTimeMillis()}\n$ownerLine".toByteArray())
             zip.closeEntry()
             zip.putNextEntry(ZipEntry(DB_ENTRY))
             dbFile.inputStream().use { it.copyTo(zip) }
@@ -123,6 +184,12 @@ class BackupManager @Inject constructor(
                 f.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
             }
+            // Persisted invoice PDFs are part of the account backup, not the temporary share cache.
+            File(context.filesDir, PDF_DIR).listFiles()?.filter { it.isFile && it.extension.equals("pdf", true) }?.forEach { f ->
+                zip.putNextEntry(ZipEntry(PDF_PREFIX + f.name))
+                f.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
         }
     }
 
@@ -132,34 +199,64 @@ class BackupManager @Inject constructor(
      * database is kept as a "before-restore" copy in the list of automatic copies, so a
      * wrong restore can be undone from the same screen.
      */
-    internal fun restore(input: InputStream) {
+    internal fun restore(
+        input: InputStream,
+        keepBeforeRestore: Boolean = true,
+        expectedOwnerUid: String? = null,
+    ) {
         val temp = File(context.cacheDir, "restore.db")
         // Leftovers of an earlier, interrupted restore must not be mixed into this one
         listOf("", "-wal", "-shm", "-journal").forEach { File(temp.path + it).delete() }
         var manifestOk = false
+        var manifestOwnerUid: String? = null
         var dbOk = false
         val branding = mutableMapOf<String, ByteArray>()
+        val pdfs = mutableMapOf<String, ByteArray>()
+        val brandingStage = File(context.filesDir, "${BrandingManager.DIR}.restore-new")
+        val pdfStage = File(context.filesDir, "$PDF_DIR.restore-new")
         try {
             ZipInputStream(input.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     when (entry.name) {
-                        MANIFEST -> manifestOk = zip.readBytes().decodeToString().contains("Kallaa Petti")
+                        MANIFEST -> {
+                            val manifest = zip.readBytes().decodeToString()
+                            manifestOk = manifest.lineSequence().any { it == "app=FreeBills" }
+                            manifestOwnerUid = manifest.lineSequence()
+                                .firstOrNull { it.startsWith("ownerUid=") }
+                                ?.substringAfter("=")
+                        }
                         DB_ENTRY -> {
                             temp.outputStream().use { zip.copyTo(it) }
                             dbOk = true
                         }
                         // Recent changes not yet folded into the main file; SQLite reads them on open
                         WAL_ENTRY -> File(temp.path + "-wal").outputStream().use { zip.copyTo(it) }
-                        else -> if (entry.name.startsWith(BRANDING_PREFIX)) {
-                            val name = File(entry.name).name // never trust paths inside a zip
-                            if (name == BrandingManager.LOGO || name == BrandingManager.SIGNATURE) branding[name] = zip.readBytes()
+                        else -> when {
+                            entry.name.startsWith(BRANDING_PREFIX) -> {
+                                val name = File(entry.name).name
+                                if (name == BrandingManager.LOGO || name == BrandingManager.SIGNATURE) branding[name] = zip.readBytes()
+                            }
+                            entry.name.startsWith(PDF_PREFIX) -> {
+                                val name = File(entry.name).name
+                                if (name.endsWith(".pdf", ignoreCase = true)) pdfs[name] = zip.readBytes()
+                            }
                         }
                     }
                 }
             }
-            if (!manifestOk || !dbOk) error("This is not a Modern Kallaa Petti backup file")
+            if (!manifestOk || !dbOk) error("This is not a FreeBills backup file")
+            // Older archives predate owner tagging and remain restorable from their authenticated
+            // account-specific Storage path. Every newly created cloud archive carries this UID.
+            if (expectedOwnerUid != null && manifestOwnerUid != null) {
+                check(manifestOwnerUid == expectedOwnerUid) { "This backup belongs to a different account." }
+            }
             checkDatabase(temp)
+
+            // Stage every account asset before touching the live database or existing files.
+            listOf(brandingStage, pdfStage).forEach { it.deleteRecursively(); it.mkdirs() }
+            branding.forEach { (name, bytes) -> File(brandingStage, name).writeBytes(bytes) }
+            pdfs.forEach { (name, bytes) -> File(pdfStage, name).writeBytes(bytes) }
 
             val dbFile = context.getDatabasePath(BillingDatabase.NAME)
             val staged = File(dbFile.parentFile, "restore-staging.db")
@@ -173,7 +270,7 @@ class BackupManager @Inject constructor(
                 val safetyDir = File(context.filesDir, "backups").apply { mkdirs() }
                 db.close()
                 closed = true
-                if (dbFile.exists()) {
+                if (dbFile.exists() && keepBeforeRestore) {
                     // A new, complete copy each time (a partial one is deleted), so restoring a second wrong
                     // file cannot overwrite the only copy of the original data. The newest three are kept.
                     // Saved as an ordinary backup zip, so it shows in the list and can be restored like any other.
@@ -198,24 +295,60 @@ class BackupManager @Inject constructor(
                 staged.delete()
             }
 
-            // Images come last and cannot fail the restore: the database is already replaced
-            runCatching {
+            // Directory swaps are same-filesystem renames. Keep old folders until both
+            // replacements succeed, so a failed second swap can roll back the first.
+            try {
                 val brandingDir = File(context.filesDir, BrandingManager.DIR)
-                val fresh = File(context.filesDir, BrandingManager.DIR + ".new").apply { deleteRecursively(); mkdirs() }
-                branding.forEach { (name, bytes) -> File(fresh, name).writeBytes(bytes) }
-                brandingDir.deleteRecursively()
-                if (!fresh.renameTo(brandingDir)) {
-                    brandingDir.mkdirs()
-                    fresh.listFiles()?.forEach { it.copyTo(File(brandingDir, it.name), overwrite = true) }
-                    fresh.deleteRecursively()
+                val pdfDir = File(context.filesDir, PDF_DIR)
+                val oldBranding = swapDirectory(brandingDir, brandingStage)
+                val oldPdfs = try {
+                    swapDirectory(pdfDir, pdfStage)
+                } catch (error: Exception) {
+                    rollbackDirectory(brandingDir, oldBranding)
+                    throw error
                 }
+                oldBranding?.deleteRecursively()
+                oldPdfs?.deleteRecursively()
+            } catch (error: Exception) {
+                throw RestoreFailedException(
+                    "The database was restored but its logo, signature or invoice files could not be replaced. Reopen FreeBills to retry the restore.",
+                    needsRestart = true,
+                    cause = error,
+                )
             }
         } finally {
             temp.delete()
             File(temp.path + "-wal").delete()
             File(temp.path + "-shm").delete()
             File(temp.path + "-journal").delete()
+            brandingStage.deleteRecursively()
+            pdfStage.deleteRecursively()
         }
+    }
+
+    private fun swapDirectory(target: File, staged: File): File? {
+        val backup = File(target.parentFile, target.name + ".restore-old-" + System.currentTimeMillis())
+        val hadTarget = target.exists()
+        if (hadTarget && !target.renameTo(backup)) error("Could not stage existing folder: ${target.name}")
+        if (!staged.renameTo(target)) {
+            if (hadTarget && !backup.renameTo(target)) error("Could not roll back folder: ${target.name}")
+            error("Could not replace folder: ${target.name}")
+        }
+        return backup.takeIf { hadTarget }
+    }
+
+    private fun rollbackDirectory(target: File, backup: File?) {
+        target.deleteRecursively()
+        if (backup != null && backup.exists() && !backup.renameTo(target)) {
+            error("Could not roll back folder: ${target.name}")
+        }
+    }
+
+    private fun restartAfterRestore() {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        context.startActivity(launch)
+        android.os.Process.killProcess(android.os.Process.myPid())
     }
 
     private fun openWithRoom(file: File) {
@@ -239,21 +372,21 @@ class BackupManager @Inject constructor(
             // Read-write on this throwaway copy: the integrity check of the search index (FTS) needs to write
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
         } catch (e: Exception) {
-            error("This is not a Modern Kallaa Petti backup file")
+            error("This is not a FreeBills backup file")
         }
         try {
             val integrity = sqlite.rawQuery("PRAGMA integrity_check", null).use { if (it.moveToFirst()) it.getString(0) else "" }
             check(integrity == "ok") { "The backup file is damaged" }
             check(sqlite.version <= BillingDatabase.VERSION) { "This backup was made by a newer version of the app. Update the app, then restore it." }
             val hasBusiness = sqlite.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'business'", null).use { it.moveToFirst() }
-            check(sqlite.version >= 1 && hasBusiness) { "This is not a Modern Kallaa Petti backup file" }
+            check(sqlite.version >= 1 && hasBusiness) { "This is not a FreeBills backup file" }
             // Fold a log from the backup into the main file: only the main file is moved into place
             sqlite.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
         } catch (e: IllegalStateException) {
             throw e
         } catch (e: Exception) {
             // Not a database at all ("file is not a database"): give the same plain message
-            error("This is not a Modern Kallaa Petti backup file")
+            error("This is not a FreeBills backup file")
         } finally {
             sqlite.close()
         }
@@ -266,6 +399,8 @@ class BackupManager @Inject constructor(
         private const val WAL_ENTRY = "database.db-wal"
         private const val BEFORE_RESTORE = "before-restore-"
         private const val BRANDING_PREFIX = "branding/"
+        private const val PDF_DIR = "invoice-pdfs"
+        private const val PDF_PREFIX = "pdfs/"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
         const val KEEP = 7
     }

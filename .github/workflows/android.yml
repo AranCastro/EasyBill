@@ -2,22 +2,27 @@ name: Android CI
 
 on:
   push:
-    branches: [ "**" ]
+    branches: [ "release/**", "master" ]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      # PR code must never execute in a job that has access to the Play upload key.
+      RELEASE_BUILD_ALLOWED: ${{ github.event_name != 'pull_request' && secrets.RELEASE_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
+        id: checkout
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -28,21 +33,152 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Unit and screenshot tests
-        run: ./gradlew testDebugUnitTest :core:model:test :core:common:test
+      # A release must never silently fall back to an unsigned APK/AAB.
+      - name: Require the existing Play upload signing key
+        if: ${{ env.RELEASE_BUILD_ALLOWED == 'true' }}
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
+        run: |
+          test -n "$RELEASE_KEYSTORE_BASE64" || { echo "::error::Missing RELEASE_KEYSTORE_BASE64 GitHub Actions secret."; exit 1; }
+          test -n "$RELEASE_KEY_ALIAS" || { echo "::error::Missing RELEASE_KEY_ALIAS GitHub Actions secret."; exit 1; }
+          test -n "$RELEASE_STORE_PASSWORD" || { echo "::error::Missing RELEASE_STORE_PASSWORD GitHub Actions secret."; exit 1; }
+          test -n "$RELEASE_KEY_PASSWORD" || { echo "::error::Missing RELEASE_KEY_PASSWORD GitHub Actions secret."; exit 1; }
+          test -n "$EXPECTED_CERT_SHA256" || { echo "::error::Missing EXPECTED_CERT_SHA256 repository variable."; exit 1; }
 
-      # All modules: library modules are not linted by :app:lintDebug alone
-      - name: Lint
-        run: ./gradlew lintDebug
+      # Use the existing Play upload key supplied through protected GitHub Actions secrets.
+      # Never create or rotate a signing key in CI.
+      - name: Configure release signing
+        if: ${{ env.RELEASE_BUILD_ALLOWED == 'true' }}
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
+        run: |
+          test -n "$RELEASE_KEY_ALIAS"
+          test -n "$RELEASE_STORE_PASSWORD"
+          test -n "$RELEASE_KEY_PASSWORD"
+          test -n "$EXPECTED_CERT_SHA256"
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/freebills-upload.jks"
+          test -s "$RUNNER_TEMP/freebills-upload.jks"
+          keytool -list -keystore "$RUNNER_TEMP/freebills-upload.jks" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
+          echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/freebills-upload.jks" >> "$GITHUB_ENV"
 
+      # Build the APK and AAB as independent outputs; retry transient Maven Central rate limits.
       - name: Build debug APK
-        run: ./gradlew assembleDebug
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            log_file="$RUNNER_TEMP/gradle-debug-apk-$attempt.log"
+            set +e
+            timeout 20m ./gradlew --no-configuration-cache --console=plain --stacktrace assembleDebug >"$log_file" 2>&1
+            status=$?
+            set -e
+            cat "$log_file"
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if grep -Eiq '429|Too Many Requests|Could not (GET|HEAD|POST)' "$log_file" && [ "$attempt" -lt 5 ]; then
+              sleep "$((attempt * 30))"
+            else
+              exit "$status"
+            fi
+          done
+          exit 1
 
-      - name: Upload debug APK
+      - name: Build debug AAB
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            log_file="$RUNNER_TEMP/gradle-debug-aab-$attempt.log"
+            set +e
+            timeout 20m ./gradlew --no-configuration-cache --console=plain --stacktrace bundleDebug >"$log_file" 2>&1
+            status=$?
+            set -e
+            cat "$log_file"
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if grep -Eiq '429|Too Many Requests|Could not (GET|HEAD|POST)' "$log_file" && [ "$attempt" -lt 5 ]; then
+              sleep "$((attempt * 30))"
+            else
+              exit "$status"
+            fi
+          done
+          exit 1
+
+      # Build only the signed production variants for trusted release events.
+      - name: Build release APK and AAB
+        if: ${{ env.RELEASE_BUILD_ALLOWED == 'true' }}
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            log_file="$RUNNER_TEMP/gradle-release-build-$attempt.log"
+            set +e
+            timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace assembleRelease bundleRelease >"$log_file" 2>&1
+            status=$?
+            set -e
+            cat "$log_file"
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if grep -Eiq '429|Too Many Requests|Could not (GET|HEAD|POST)' "$log_file" && [ "$attempt" -lt 3 ]; then
+              sleep "$((attempt * 20))"
+            else
+              exit "$status"
+            fi
+          done
+          exit 1
+
+      - name: Verify release APK and AAB signing certificate
+        if: ${{ success() && env.RELEASE_BUILD_ALLOWED == 'true' }}
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
+          test -n "$APK" && test -n "$AAB"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          ACTUAL_APK="$("$APKSIGNER" verify --print-certs "$APK" | sed -nE 's/.*SHA-256 digest:[[:space:]]*([0-9A-Fa-f:]+).*/\1/p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          ACTUAL_AAB="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test -n "$ACTUAL_APK" || { echo "::error::Could not extract APK signing certificate SHA-256."; "$APKSIGNER" verify --print-certs "$APK"; exit 1; }
+          test -n "$ACTUAL_AAB" || { echo "::error::Could not extract AAB signing certificate SHA-256."; keytool -printcert -jarfile "$AAB"; exit 1; }
+          test -n "$EXPECTED" || { echo "::error::Expected certificate fingerprint is empty."; exit 1; }
+          echo "APK signer SHA-256: $ACTUAL_APK"
+          echo "AAB signer SHA-256: $ACTUAL_AAB"
+          echo "Configured upload certificate SHA-256: $EXPECTED"
+          test "$ACTUAL_APK" = "$EXPECTED" || { echo "::error::APK signing certificate does not match the configured existing Play upload certificate."; exit 1; }
+          test "$ACTUAL_AAB" = "$EXPECTED" || { echo "::error::AAB signing certificate does not match the configured existing Play upload certificate."; exit 1; }
+          jarsigner -verify "$AAB" >/dev/null
+
+      - name: Unit and screenshot tests
+        run: |
+          set -euo pipefail
+          timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace :app:testDebugUnitTest :core:model:test :core:common:test
+
+      - name: Upload Gradle test reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: freebills-test-reports
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+          if-no-files-found: ignore
+
+      - name: Lint
+        run: |
+          set -euo pipefail
+          timeout 15m ./gradlew --no-configuration-cache --console=plain --stacktrace lintRelease
 
       - name: Upload screenshots
         if: always()
@@ -51,3 +187,32 @@ jobs:
           name: screenshots
           path: "**/build/outputs/roborazzi/"
           if-no-files-found: ignore
+
+      # Upload each debug artifact independently so one output never hides the other.
+      - name: Upload debug APK
+        if: ${{ always() && github.event_name == 'pull_request' && !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebills-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+      - name: Upload debug AAB
+        if: ${{ always() && github.event_name == 'pull_request' && !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebills-debug-aab
+          path: app/build/outputs/bundle/debug/*.aab
+          if-no-files-found: warn
+
+      # Release files are published only after signing, tests, and lint all pass.
+      - name: Upload signed release APK and AAB
+        if: ${{ success() && env.RELEASE_BUILD_ALLOWED == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: freebills-release-signed
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+

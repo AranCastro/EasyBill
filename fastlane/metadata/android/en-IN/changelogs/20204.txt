@@ -1,0 +1,1 @@
+FreeBills 2.2.4: Account sign-in and private cloud backup/restore for business records, invoice PDFs, logo and signature. Improved account isolation, restore safeguards, backup reliability and release signing verification. Updated privacy and Play Store disclosures.

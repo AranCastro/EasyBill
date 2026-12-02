@@ -27,6 +27,8 @@ android {
 }
 
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
     implementation(project(":core:designsystem"))
     implementation(project(":core:datastore"))
     implementation(project(":core:data"))

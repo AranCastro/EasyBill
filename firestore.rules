@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Only the signed-in owner's small account and business-profile documents
+    // are client-writable. Invoice and operational records stay local on-device.
+    match /users/{userId}/profile/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+    match /users/{userId}/business/{document=**} {
+      allow read, write: if signedInAs(userId);
+    }
+
+    // Device tokens are used for account/trial/subscription notifications.
+    match /users/{userId}/devices/{deviceId} {
+      allow read, write: if signedInAs(userId);
+    }
+
+    // Only trusted server code (Admin SDK) may write verified subscription/trial state.
+    match /users/{userId}/entitlements/{document=**} {
+      allow read: if signedInAs(userId);
+      allow write: if false;
+    }
+    match /users/{userId}/trials/{document=**} {
+      allow read: if signedInAs(userId);
+      allow write: if false;
+    }
+
+    // Default deny: no invoice, customer, supplier, item, stock, payment or expense cloud sync.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

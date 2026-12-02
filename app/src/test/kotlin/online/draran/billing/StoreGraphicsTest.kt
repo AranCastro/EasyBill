@@ -127,6 +127,17 @@ class StoreScreenshotsTest {
         }
         waitForText("Today's sales", timeout = 30_000)
         runBlocking(Dispatchers.IO) {
+            val today = LocalDate.now()
+            cash.saveSetup(CashSetup(today.minusDays(130), Money.rupees(15_000), Money.rupees(40_000)))
+            seedDemoShop(items, parties, invoices, payments, expenses)
+            fun entry(kind: CapitalKind, person: String, rupees: Long, daysAgo: Long, mode: PaymentMode = PaymentMode.CASH) =
+                CapitalEntry(kind = kind, person = person, date = today.minusDays(daysAgo), amount = Money.rupees(rupees), mode = mode)
+            capital.save(entry(CapitalKind.OWNER_IN, "", 25_000, 120))
+            capital.save(entry(CapitalKind.LOAN_RECEIVED, "Father", 50_000, 110))
+            capital.save(entry(CapitalKind.LOAN_RECEIVED, "Canara Bank", 2_00_000, 100, PaymentMode.BANK))
+            capital.save(entry(CapitalKind.LOAN_REPAID, "Father", 15_000, 40, PaymentMode.UPI))
+            capital.save(entry(CapitalKind.LOAN_REPAID, "Canara Bank", 20_000, 30, PaymentMode.BANK))
+        }
         waitForText("2 bills today")
         capture("1_home")
 

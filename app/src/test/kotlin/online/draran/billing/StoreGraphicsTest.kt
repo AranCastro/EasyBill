@@ -109,10 +109,15 @@ class StoreScreenshotsTest {
     }
 
     @Test fun storeScreens() {
-        // The Robolectric app database is shared with journey tests. Reset it so
-        // the store screenshots always contain the same demo data.
+        // Match the proven AppJourneyTest setup: launch into onboarding with a clean Room
+        // database, then seed the completed business profile after the Activity is ready.
+        // Seeding before recreation can leave the first NavHost on its splash/loading frame in
+        // Robolectric, so this ordering keeps the store screenshot test deterministic.
+        runBlocking(Dispatchers.IO) { db.clearAllTables() }
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+        waitForText("Start billing", timeout = 30_000)
         runBlocking(Dispatchers.IO) {
-            db.clearAllTables()
             business.save(
                 online.draran.billing.core.model.Business().copy(
                     name = "Sharma Stores", phone = "9840012345", upiId = "sharmastore@okaxis", gstEnabled = true,
@@ -120,43 +125,8 @@ class StoreScreenshotsTest {
                 ),
             )
         }
-        // MainActivity may have created its ViewModel before the demo business was seeded.
-        // Recreate it after the database write so onboarding state is read from the seeded DB.
-        // Wait for Room's observable query to publish the committed business row before
-        // starting a fresh Activity/ViewModel; otherwise the first frame can still route to onboarding.
-        runBlocking(Dispatchers.IO) { business.business.first { it.onboarded && it.name == "Sharma Stores" } }
-        compose.activityRule.scenario.recreate()
-        compose.waitForIdle()
-        try {
-            // Robolectric restores the NavController back stack across Activity recreation.
-            // If the Activity was first created before the demo profile was seeded, that restored
-            // back stack can still point at onboarding even though the Room profile is now ready.
-            // Complete the already-populated onboarding form so the screenshot journey starts
-            // from the real Home destination instead of timing out on the dashboard assertion.
-            compose.waitUntil(30_000) {
-                compose.onAllNodesWithText("Today's sales", substring = true).fetchSemanticsNodes().isNotEmpty() ||
-                    compose.onAllNodesWithText("Start billing", substring = false).fetchSemanticsNodes().isNotEmpty()
-            }
-            if (compose.onAllNodesWithText("Start billing", substring = false).fetchSemanticsNodes().isNotEmpty()) {
-                clickText("Start billing")
-            }
-            waitForText("Today's sales", timeout = 30_000)
-        } catch (failure: Throwable) {
-            compose.onRoot().printToLog("STORE_SCREEN_START_FAILURE")
-            throw failure
-        }
+        waitForText("Today's sales", timeout = 30_000)
         runBlocking(Dispatchers.IO) {
-            val today = LocalDate.now()
-            cash.saveSetup(CashSetup(today.minusDays(130), Money.rupees(15_000), Money.rupees(40_000)))
-            seedDemoShop(items, parties, invoices, payments, expenses)
-            fun entry(kind: CapitalKind, person: String, rupees: Long, daysAgo: Long, mode: PaymentMode = PaymentMode.CASH) =
-                CapitalEntry(kind = kind, person = person, date = today.minusDays(daysAgo), amount = Money.rupees(rupees), mode = mode)
-            capital.save(entry(CapitalKind.OWNER_IN, "", 25_000, 120))
-            capital.save(entry(CapitalKind.LOAN_RECEIVED, "Father", 50_000, 110))
-            capital.save(entry(CapitalKind.LOAN_RECEIVED, "Canara Bank", 2_00_000, 100, PaymentMode.BANK))
-            capital.save(entry(CapitalKind.LOAN_REPAID, "Father", 15_000, 40, PaymentMode.UPI))
-            capital.save(entry(CapitalKind.LOAN_REPAID, "Canara Bank", 20_000, 30, PaymentMode.BANK))
-        }
         waitForText("2 bills today")
         capture("1_home")
 
